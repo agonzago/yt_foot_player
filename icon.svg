@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#182234"/>
+      <stop offset="100%" stop-color="#090d14"/>
+    </linearGradient>
+    <linearGradient id="chassis" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2b364d"/>
+      <stop offset="100%" stop-color="#151b28"/>
+    </linearGradient>
+    <linearGradient id="playBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+    <radialGradient id="switchCap" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="55%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </radialGradient>
+    <filter id="glowGreen" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowBlue" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- App Icon Rounded Square -->
+  <rect x="16" y="16" width="480" height="480" rx="104" fill="url(#bg)" stroke="#334155" stroke-width="8"/>
+
+  <!-- Top YouTube Play Badge -->
+  <rect x="148" y="68" width="216" height="142" rx="34" fill="url(#playBg)" stroke="#fca5a5" stroke-opacity="0.35" stroke-width="4"/>
+  <polygon points="228,104 228,174 294,139" fill="#ffffff"/>
+
+  <!-- Subtle A-B Loop Arcs flanking Play Badge -->
+  <path d="M 116 112 A 46 46 0 0 0 116 168" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round"/>
+  <path d="M 396 112 A 46 46 0 0 1 396 168" fill="none" stroke="#a855f7" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- 4-Switch Foot Controller Chassis (M-VAVE Chocolate inspired) -->
+  <rect x="52" y="254" width="408" height="186" rx="28" fill="url(#chassis)" stroke="#475569" stroke-width="5"/>
+  <rect x="66" y="268" width="380" height="158" rx="20" fill="#0d121c" stroke="#263248" stroke-width="2"/>
+
+  <!-- LEDs above the 4 switches -->
+  <circle cx="116" cy="298" r="8" fill="#38bdf8" filter="url(#glowBlue)"/>
+  <circle cx="209" cy="298" r="9" fill="#22c55e" filter="url(#glowGreen)"/>
+  <circle cx="303" cy="298" r="8" fill="#a855f7" filter="url(#glowBlue)"/>
+  <circle cx="396" cy="298" r="8" fill="#f59e0b"/>
+
+  <!-- 4 Metallic Footswitches (A, B, C, D) -->
+  <g>
+    <!-- Switch A -->
+    <circle cx="116" cy="360" r="34" fill="#1e293b" stroke="#64748b" stroke-width="4"/>
+    <circle cx="116" cy="360" r="21" fill="url(#switchCap)"/>
+    <!-- Switch B -->
+    <circle cx="209" cy="360" r="34" fill="#1e293b" stroke="#22c55e" stroke-width="5"/>
+    <circle cx="209" cy="360" r="21" fill="url(#switchCap)"/>
+    <!-- Switch C -->
+    <circle cx="303" cy="360" r="34" fill="#1e293b" stroke="#64748b" stroke-width="4"/>
+    <circle cx="303" cy="360" r="21" fill="url(#switchCap)"/>
+    <!-- Switch D -->
+    <circle cx="396" cy="360" r="34" fill="#1e293b" stroke="#64748b" stroke-width="4"/>
+    <circle cx="396" cy="360" r="21" fill="url(#switchCap)"/>
+  </g>
+
+  <!-- Switch Labels -->
+  <g fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" font-weight="800" text-anchor="middle">
+    <text x="116" y="418">A</text>
+    <text x="209" y="418" fill="#4ade80">B</text>
+    <text x="303" y="418">C</text>
+    <text x="396" y="418">D</text>
+  </g>
+</svg>

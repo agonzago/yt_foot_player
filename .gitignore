@@ -1,0 +1,13 @@
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Logs & temp files
+*.log
+tmp/
+
+# Local agent tooling (not part of the app)
+skills/

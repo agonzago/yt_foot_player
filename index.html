@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YT Foot Player — Hands-Free YouTube Practice</title>
+  <meta name="description" content="yt_foot_player — Foot-controlled YouTube practice player for MIDI and Bluetooth HID pedals.">
+  <meta name="theme-color" content="#131823">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles/main.css">
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">YT Foot Player</span>
+      </div>
+
+      <form id="load-form" class="url-form" autocomplete="off">
+        <input
+          id="url-input"
+          class="url-input"
+          type="text"
+          placeholder="Paste YouTube URL or 11-char video ID..."
+          aria-label="YouTube URL or Video ID"
+          spellcheck="false"
+        >
+        <button type="submit" class="btn btn-primary">Load</button>
+      </form>
+
+      <div class="topbar-controls">
+        <label class="compact-select-wrap" title="Switch Action Layout Preset">
+          <span class="sr-only">Layout Preset</span>
+          <select id="top-layout-select" class="select-input">
+            <option value="transport">Layout: Transport</option>
+            <option value="looper">Layout: Riff Looper</option>
+            <option value="custom">Layout: Custom</option>
+          </select>
+        </label>
+
+        <button
+          id="btn-focus-lock"
+          type="button"
+          class="btn btn-toggle"
+          title="Lock keyboard/HID focus to parent page (clicks on video toggle play/pause instead of trapping focus in iframe)"
+          aria-pressed="false"
+        >
+          <span class="btn-icon" aria-hidden="true">🔓</span>
+          <span class="btn-text">Pedal Lock</span>
+        </button>
+
+        <button
+          id="midi-status-pill"
+          type="button"
+          class="status-pill status-pill--neutral"
+          title="Open Pedal Setup & MIDI status"
+        >
+          <span class="pill-dot"></span>
+          <span id="midi-status-text">Checking MIDI…</span>
+        </button>
+
+        <button id="btn-open-pedal" type="button" class="btn btn-ghost">Pedal Setup</button>
+        <button id="btn-open-library" type="button" class="btn btn-ghost">Library</button>
+        <button id="btn-install-pwa" type="button" class="btn btn-install" hidden title="Install YT Foot Player as a standalone desktop app">⬇ Install App</button>
+        <button id="btn-open-help" type="button" class="btn btn-ghost">Help</button>
+      </div>
+    </header>
+
+    <!-- Focus Trap Banner (visible when YouTube iframe steals keyboard focus) -->
+    <div id="focus-trap-banner" class="focus-trap-banner" hidden role="alert">
+      <span class="focus-trap-text">
+        YouTube player has keyboard focus — foot pedal keys may not register until focus returns.
+      </span>
+      <div class="focus-trap-actions">
+        <button id="btn-return-focus" type="button" class="btn btn-warning-solid">Return Focus (Esc)</button>
+        <button id="btn-enable-lock-banner" type="button" class="btn btn-ghost-dark">Enable Pedal Lock</button>
+      </div>
+    </div>
+
+    <!-- Main Stage -->
+    <main class="stage">
+      <!-- Video Wrapper -->
+      <section class="video-section" aria-label="YouTube Video Player">
+        <div id="video-frame" class="video-frame">
+          <div id="yt-player"></div>
+
+          <!-- Empty State before a video is loaded -->
+          <div id="video-empty-overlay" class="video-overlay video-empty-overlay">
+            <div class="empty-card">
+              <h1>Hands-Free YouTube Practice</h1>
+              <p>Paste any YouTube URL or video ID above to start practicing with your foot pedal or keyboard.</p>
+              <div class="empty-tips">
+                <span><strong>M-VAVE Chocolate:</strong> MIDI (PC / CC) or Bluetooth HID</span>
+                <span><strong>Keyboard Defaults:</strong> <code>J</code> Rewind · <code>K</code> Play/Pause · <code>L</code> Forward · <code>0</code> Restart</span>
+              </div>
+              <div class="empty-actions">
+                <button id="btn-empty-pedal" type="button" class="btn btn-ghost">Configure Pedal</button>
+                <button id="btn-empty-help" type="button" class="btn btn-ghost">Pedal Setup Guide</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transparent Click-Shield for Pedal Focus Lock -->
+          <div
+            id="focus-lock-shield"
+            class="focus-lock-shield"
+            hidden
+            title="Pedal Lock Active — Click to Play/Pause without losing foot pedal focus"
+          >
+            <span class="shield-badge">🔒 Pedal Lock · Click to Play/Pause</span>
+          </div>
+
+          <!-- YouTube Error Overlay (101 / 150 / 153) -->
+          <div id="video-error-overlay" class="video-overlay video-error-overlay" hidden role="alert">
+            <div class="error-card">
+              <h2>Cannot Play Video Here</h2>
+              <p id="video-error-message"></p>
+              <div class="error-actions">
+                <a id="video-error-yt-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Open on YouTube</a>
+                <button id="btn-dismiss-error" type="button" class="btn btn-ghost">Dismiss</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Large Room-Readable Status Strip -->
+      <section class="status-strip" aria-label="Playback Status">
+        <div class="status-block status-block--state">
+          <button id="big-play-badge" type="button" class="play-state-badge play-state-badge--idle" title="Play / Pause">
+            <span id="big-play-icon" class="play-state-icon">▶</span>
+            <span id="big-play-label">READY</span>
+          </button>
+        </div>
+
+        <div class="status-block status-block--time">
+          <div class="time-readout" aria-live="off">
+            <span id="time-current" class="time-current">00:00</span>
+            <span class="time-sep">/</span>
+            <span id="time-duration" class="time-duration">00:00</span>
+          </div>
+          <div id="video-title-display" class="video-title-sub">No video loaded</div>
+        </div>
+
+        <div class="status-block status-block--speed">
+          <div class="speed-header">
+            <span class="status-label">SPEED</span>
+            <span id="speed-readout" class="speed-readout">100%</span>
+          </div>
+          <div id="speed-pills" class="speed-pills" role="group" aria-label="Quick Playback Speeds">
+            <button type="button" class="speed-pill" data-speed="0.5">50%</button>
+            <button type="button" class="speed-pill" data-speed="0.75">75%</button>
+            <button type="button" class="speed-pill" data-speed="0.85">85%</button>
+            <button type="button" class="speed-pill is-active" data-speed="1">100%</button>
+          </div>
+        </div>
+
+        <div class="status-block status-block--loop">
+          <span class="status-label">A–B LOOP</span>
+          <button id="loop-readout" type="button" class="loop-readout loop-readout--idle" title="Click to step A–B Loop (Set A → Set B → Clear)">IDLE</button>
+        </div>
+      </section>
+
+      <!-- Custom Interactive Timeline & Practice Controls -->
+      <section class="timeline-section" aria-label="Timeline and Loop Controls">
+        <div
+          id="timeline-track"
+          class="timeline-track"
+          role="slider"
+          tabindex="0"
+          aria-label="Video timeline scrubber"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div id="timeline-progress" class="timeline-progress"></div>
+          <div id="timeline-loop-span" class="timeline-loop-span" hidden></div>
+          <div id="timeline-drag-preview" class="timeline-drag-preview" hidden></div>
+          <div id="timeline-marker-a" class="timeline-marker timeline-marker--a" hidden title="Drag to adjust Loop A">
+            <span class="marker-tag">A</span>
+          </div>
+          <div id="timeline-marker-b" class="timeline-marker timeline-marker--b" hidden title="Drag to adjust Loop B">
+            <span class="marker-tag">B</span>
+          </div>
+          <div id="timeline-playhead" class="timeline-playhead"></div>
+        </div>
+        <div id="timeline-select-hint" class="timeline-select-hint" hidden>
+          Drag across the timeline to select Loop A → B (Esc to cancel) · Tip: Hold <code>Shift</code> + drag anytime.
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group">
+            <button id="btn-rewind" type="button" class="btn btn-control" title="Rewind">-5s</button>
+            <button id="btn-play-pause" type="button" class="btn btn-control btn-control--accent" title="Play / Pause">Play / Pause</button>
+            <button id="btn-forward" type="button" class="btn btn-control" title="Forward">+5s</button>
+            <button id="btn-restart" type="button" class="btn btn-control" title="Restart">Restart</button>
+            <label class="inline-label">
+              Step
+              <select id="step-select" class="select-input select-input--sm" aria-label="Seek step size">
+                <option value="2">2s</option>
+                <option value="3">3s</option>
+                <option value="5" selected>5s</option>
+                <option value="10">10s</option>
+                <option value="15">15s</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="control-group">
+            <button id="btn-loop-step" type="button" class="btn btn-control btn-loop-step">Set A</button>
+            <button id="btn-select-loop" type="button" class="btn btn-control btn-select-loop" aria-pressed="false" title="Drag across the timeline to select an A–B loop (or hold Shift + drag anytime)">✂ Select Loop</button>
+            <button id="btn-loop-clear" type="button" class="btn btn-control" disabled>Clear</button>
+            <div class="nudge-group" aria-label="Fine-tune Loop A and B">
+              <button id="btn-nudge-a-back" type="button" class="btn btn-nudge" disabled title="Move Loop A -0.25s">A -0.25</button>
+              <button id="btn-nudge-a-fwd" type="button" class="btn btn-nudge" disabled title="Move Loop A +0.25s">A +0.25</button>
+              <button id="btn-nudge-b-back" type="button" class="btn btn-nudge" disabled title="Move Loop B -0.25s">B -0.25</button>
+              <button id="btn-nudge-b-fwd" type="button" class="btn btn-nudge" disabled title="Move Loop B +0.25s">B +0.25</button>
+            </div>
+            <button id="btn-quick-save-riff" type="button" class="btn btn-control" disabled title="Save active A–B loop as a named riff">★ Save Riff</button>
+          </div>
+
+          <div class="control-group control-group--toggles">
+            <label class="checkbox-pill" title="When an A–B loop is active, Restart jumps to Loop A instead of 0:00">
+              <input id="toggle-restart-a" type="checkbox" checked>
+              <span>Restart → A</span>
+            </label>
+            <label class="checkbox-pill" title="Jump slightly before Loop A on manual Restart / Jump to A">
+              <input id="toggle-preroll" type="checkbox">
+              <span>Pre-roll (1.5s)</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Pedal HUD Strip -->
+      <section class="pedal-hud-section" aria-label="Foot Pedal Live HUD">
+        <div id="pedal-hud" class="pedal-hud"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Drawer Backdrop -->
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+  <!-- Pedal Setup Drawer -->
+  <aside id="drawer-pedal" class="drawer" hidden aria-label="Pedal Setup">
+    <div class="drawer-header">
+      <h2>Pedal &amp; Input Setup</h2>
+      <button type="button" class="btn btn-icon-close" data-close-drawer aria-label="Close Pedal Setup">✕</button>
+    </div>
+    <div class="drawer-body">
+      <!-- Input Mode & Web MIDI Status -->
+      <section class="drawer-card">
+        <h3>Input Backend</h3>
+        <div class="form-row">
+          <label for="input-mode-select">Active Input Mode</label>
+          <select id="input-mode-select" class="select-input">
+            <option value="both">Web MIDI + Keyboard / HID (Both)</option>
+            <option value="midi">Web MIDI Only</option>
+            <option value="keyboard">Keyboard / Bluetooth HID Only</option>
+          </select>
+        </div>
+
+        <div id="midi-capability-note" class="info-banner"></div>
+
+        <div class="form-row">
+          <label for="midi-device-select">MIDI Input Device</label>
+          <div class="inline-row">
+            <select id="midi-device-select" class="select-input">
+              <option value="all">All MIDI Inputs</option>
+            </select>
+            <button id="btn-midi-reconnect" type="button" class="btn btn-ghost">Refresh</button>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="midi-debounce-input">MIDI Debounce (ms)</label>
+            <input id="midi-debounce-input" type="number" min="0" max="1000" step="10" value="120" class="text-input">
+          </div>
+          <div class="form-row">
+            <label for="midi-cc-default-select">Default CC Learn Mode</label>
+            <select id="midi-cc-default-select" class="select-input">
+              <option value="any-value">Toggle (Any value — Chocolate default)</option>
+              <option value="high-only">Momentary (High ≥ 64 only)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Presets -->
+      <section class="drawer-card">
+        <h3>Quick Presets</h3>
+        <div class="form-row">
+          <label for="drawer-layout-select">Action Layout Preset</label>
+          <select id="drawer-layout-select" class="select-input">
+            <option value="transport">Transport (Rewind, Play/Pause, Forward, Restart)</option>
+            <option value="looper">Riff Looper (Rewind, Play/Pause, A–B Loop, Speed)</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="hardware-preset-select">Hardware Binding Preset</label>
+          <div class="inline-row">
+            <select id="hardware-preset-select" class="select-input">
+              <option value="chocolate_pc">M-VAVE Chocolate — BLE MIDI Program Change (PC 0–3, Ch 1)</option>
+              <option value="chocolate_cc_toggle">M-VAVE Chocolate — BLE MIDI CC Toggle (CC 20–23, Any Value)</option>
+              <option value="chocolate_cc_momentary">M-VAVE Chocolate — MIDI CC Momentary (CC 20–23, ≥ 64)</option>
+              <option value="hid_jkl0">M-VAVE Chocolate / Keyboard — HID (j, k, l, 0)</option>
+              <option value="hid_arrows_space">Keyboard / HID — Arrows &amp; Space (←, Space, →, Home)</option>
+            </select>
+            <button id="btn-apply-hw-preset" type="button" class="btn btn-primary">Apply</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Switch Bindings & Learn Mode -->
+      <section class="drawer-card">
+        <div class="card-header-row">
+          <h3>Footswitch Bindings</h3>
+          <button id="btn-add-switch" type="button" class="btn btn-ghost btn-sm">+ Add Switch</button>
+        </div>
+        <div id="learn-banner" class="learn-banner" hidden>
+          <span id="learn-banner-text">Waiting for input…</span>
+          <button id="btn-cancel-learn" type="button" class="btn btn-ghost btn-sm">Cancel (Esc)</button>
+        </div>
+        <div id="switch-editor-list" class="switch-editor-list"></div>
+      </section>
+
+      <!-- Practice Settings -->
+      <section class="drawer-card">
+        <h3>Practice Options</h3>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="preroll-seconds-input">Pre-roll Seconds</label>
+            <input id="preroll-seconds-input" type="number" min="0" max="10" step="0.5" value="1.5" class="text-input">
+          </div>
+          <div class="form-row">
+            <label for="speed-cycle-input">Speed Cycle List</label>
+            <input id="speed-cycle-input" type="text" value="0.5, 0.75, 0.85, 1" class="text-input" placeholder="0.5, 0.75, 0.85, 1">
+          </div>
+        </div>
+      </section>
+
+      <!-- Live MIDI Monitor -->
+      <section class="drawer-card">
+        <div class="card-header-row">
+          <h3>Live MIDI Monitor (Last 10)</h3>
+          <button id="btn-clear-monitor" type="button" class="btn btn-ghost btn-sm">Clear</button>
+        </div>
+        <div id="midi-monitor-log" class="midi-monitor-log">
+          <div class="monitor-empty">Tap a MIDI footswitch to see incoming raw messages here…</div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Library Drawer -->
+  <aside id="drawer-library" class="drawer" hidden aria-label="Saved Videos and Riffs Library">
+    <div class="drawer-header">
+      <h2>Library &amp; Saved Riffs</h2>
+      <button type="button" class="btn btn-icon-close" data-close-drawer aria-label="Close Library">✕</button>
+    </div>
+    <div class="drawer-body">
+      <section class="drawer-card">
+        <h3>Current Video &amp; Riffs</h3>
+        <div id="library-current-empty" class="muted-note">Load a YouTube video to save named A–B loop sections.</div>
+        <div id="library-current-panel" hidden>
+          <div class="form-row">
+            <label for="video-title-input">Video Label</label>
+            <div class="inline-row">
+              <input id="video-title-input" type="text" class="text-input" placeholder="Song / Lesson Title">
+              <button id="btn-save-title" type="button" class="btn btn-ghost">Save</button>
+            </div>
+          </div>
+
+          <form id="save-riff-form" class="form-row">
+            <label for="riff-label-input">Save Active A–B Loop as Riff</label>
+            <div class="inline-row">
+              <input id="riff-label-input" type="text" class="text-input" placeholder="e.g., Intro, Verse, Guitar Solo">
+              <button id="btn-save-riff" type="submit" class="btn btn-primary">Save Riff</button>
+            </div>
+          </form>
+
+          <div class="card-header-row" style="margin-top: 0.75rem;">
+            <h4>Saved Riffs</h4>
+            <div class="inline-row">
+              <button id="btn-prev-riff" type="button" class="btn btn-ghost btn-sm">◀ Prev</button>
+              <button id="btn-next-riff" type="button" class="btn btn-ghost btn-sm">Next ▶</button>
+            </div>
+          </div>
+          <div id="current-riffs-list" class="item-list"></div>
+        </div>
+      </section>
+
+      <section class="drawer-card">
+        <h3>Saved Videos</h3>
+        <div id="saved-videos-list" class="item-list"></div>
+      </section>
+
+      <section class="drawer-card">
+        <h3>Backup &amp; Restore</h3>
+        <p class="muted-note">Export all pedal mappings, practice settings, saved videos, and riff loops to a single portable JSON file.</p>
+        <div class="inline-row" style="margin-top: 0.6rem;">
+          <button id="btn-export-json" type="button" class="btn btn-primary">Export JSON</button>
+          <label class="btn btn-ghost file-btn">
+            Import JSON
+            <input id="input-import-json" type="file" accept="application/json,.json" hidden>
+          </label>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- macOS Setup Help Modal -->
+  <div id="modal-help" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="modal-card">
+      <div class="drawer-header">
+        <h2 id="help-modal-title">Setup Guide (Windows, macOS &amp; Linux)</h2>
+        <button type="button" class="btn btn-icon-close" data-close-drawer aria-label="Close Help">✕</button>
+      </div>
+      <div class="drawer-body help-body">
+        <section class="help-section">
+          <h3>1. Install as a Desktop App (Optional)</h3>
+          <p>Open this page in <strong>Google Chrome, Edge, Brave, or Arc</strong> and click <strong>⬇ Install App</strong> in the top bar (or the install icon in your browser's address bar) to create a standalone desktop/Dock icon on Windows, macOS, or Linux — no installer or security warnings. <em>(If running locally from a folder, launch via <code>start.command</code> or <code>./start.sh</code> so it uses <code>http://127.0.0.1</code> rather than <code>file://</code>.)</em></p>
+        </section>
+
+        <section class="help-section">
+          <h3>2. USB MIDI — Plug &amp; Play (Windows, macOS &amp; Linux)</h3>
+          <ol>
+            <li>Plug in your M-VAVE Chocolate / Chocolate Plus over USB. On the <strong>Chocolate Plus</strong>, slide the back switch to <strong><code>U</code></strong> (USB Device mode).</li>
+            <li>Open this app in <strong>Chrome, Edge, Brave, or Arc</strong> and allow MIDI access if prompted.</li>
+            <li>The top pill turns green (e.g. <code>MIDI: SINCO MIDI 1</code>). Default Program Change <code>PC 0–3</code> works out of the box!</li>
+            <li>If your pedal uses different MIDI messages, open <strong>Pedal Setup</strong> and use <strong>MIDI Learn</strong> on each switch.</li>
+          </ol>
+        </section>
+
+        <section class="help-section">
+          <h3>3. Bluetooth MIDI on macOS</h3>
+          <ol>
+            <li>Power on your M-VAVE Chocolate in MIDI mode.</li>
+            <li>Open <strong>Audio MIDI Setup</strong> → menu bar <strong>Window → Show MIDI Studio</strong> → click the <strong>Bluetooth</strong> icon → connect <code>FootCtrl</code> / <code>M-VAVE</code>.</li>
+            <li>Use <strong>Chrome, Brave, Edge, or Arc</strong>. <em>(Safari does not support Web MIDI.)</em></li>
+          </ol>
+        </section>
+
+        <section class="help-section">
+          <h3>4. Bluetooth HID Keyboard Mode (Works in Safari &amp; All Browsers)</h3>
+          <ol>
+            <li>Configure the pedal to Bluetooth Keyboard mode in CubeSuite (e.g. <code>j</code>, <code>k</code>, <code>l</code>, <code>0</code>) and pair it in your OS Bluetooth settings.</li>
+            <li>In <strong>Pedal Setup</strong>, apply a Keyboard/HID preset or use <strong>Key Learn</strong>.</li>
+            <li>Enable <strong>🔒 Pedal Lock</strong> in the top bar so clicking the video never traps focus inside YouTube.</li>
+          </ol>
+        </section>
+
+        <section class="help-section">
+          <h3>5. Avoiding Double-Triggers &amp; Bank Shifts</h3>
+          <ul>
+            <li><strong>Toggling CC</strong> (<code>127</code> on tap 1, <code>0</code> on tap 2): keep <strong>Toggle (Any Value)</strong> with <code>120 ms</code> debounce.</li>
+            <li><strong>Momentary CC</strong> (<code>127</code> down, <code>0</code> up): set the switch's CC mode to <strong>Momentary (≥ 64)</strong>.</li>
+            <li><strong>Chocolate Banks</strong>: if pedals stop responding, check the pedal's screen and tap <code>A+B</code> to return to Bank <code>00</code> (<code>PC 0–3</code>).</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

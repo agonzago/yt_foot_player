@@ -132,6 +132,7 @@
               <div class="empty-actions">
                 <button id="btn-empty-pedal" type="button" class="btn btn-ghost">Configure Pedal</button>
                 <button id="btn-empty-help" type="button" class="btn btn-ghost">Pedal Setup Guide</button>
+                <a href="https://github.com/agonzago/yt_foot_player/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Chrome/Edge Extension</a>
               </div>
             </div>
           </div>
@@ -151,8 +152,10 @@
             <div class="error-card">
               <h2>Cannot Play Video Here</h2>
               <p id="video-error-message"></p>
+              <p class="muted-note" style="margin-top: 0.4rem;">Tip: Install our free Chrome / Edge / Brave extension to control <strong>100% of YouTube videos</strong> directly on youtube.com with your foot pedal.</p>
               <div class="error-actions">
                 <a id="video-error-yt-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Open on YouTube</a>
+                <a href="https://github.com/agonzago/yt_foot_player/releases/latest" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Get Extension</a>
                 <button id="btn-dismiss-error" type="button" class="btn btn-ghost">Dismiss</button>
               </div>
             </div>
@@ -463,7 +466,7 @@
     </div>
   </aside>
 
-  <!-- macOS Setup Help Modal -->
+  <!-- Setup Help Modal -->
   <div id="modal-help" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
     <div class="modal-card">
       <div class="drawer-header">
@@ -472,22 +475,33 @@
       </div>
       <div class="drawer-body help-body">
         <section class="help-section">
-          <h3>1. Install as a Desktop App (Optional)</h3>
-          <p>Open this page in <strong>Google Chrome, Edge, Brave, or Arc</strong> and click <strong>⬇ Install App</strong> in the top bar (or the install icon in your browser's address bar) to create a standalone desktop/Dock icon on Windows, macOS, or Linux — no installer or security warnings. <em>(If running locally from a folder, launch via <code>start.command</code> or <code>./start.sh</code> so it uses <code>http://127.0.0.1</code> rather than <code>file://</code>.)</em></p>
-        </section>
-
-        <section class="help-section">
-          <h3>2. USB MIDI — Plug &amp; Play (Windows, macOS &amp; Linux)</h3>
+          <h3>1. Chrome / Edge / Brave Extension (Recommended — Works on 100% of Videos!)</h3>
+          <p>Some official / VEVO YouTube videos block external embeds (Error 101/150). Our free browser extension puts the full YT Foot Player bar <strong>directly on youtube.com</strong> with zero embed restrictions:</p>
           <ol>
-            <li>Plug in your M-VAVE Chocolate / Chocolate Plus over USB. On the <strong>Chocolate Plus</strong>, slide the back switch to <strong><code>U</code></strong> (USB Device mode).</li>
-            <li>Open this app in <strong>Chrome, Edge, Brave, or Arc</strong> and allow MIDI access if prompted.</li>
-            <li>The top pill turns green (e.g. <code>MIDI: SINCO MIDI 1</code>). Default Program Change <code>PC 0–3</code> works out of the box!</li>
-            <li>If your pedal uses different MIDI messages, open <strong>Pedal Setup</strong> and use <strong>MIDI Learn</strong> on each switch.</li>
+            <li>Download <code>yt-foot-player-extension.zip</code> from the <a href="https://github.com/agonzago/yt_foot_player/releases/latest" target="_blank" rel="noopener noreferrer">Latest GitHub Release</a> and unzip it.</li>
+            <li>Open <code>chrome://extensions</code> (or <code>brave://extensions</code> / <code>edge://extensions</code>) and turn <strong>Developer mode</strong> ON.</li>
+            <li>Click <strong>Load unpacked</strong> and select the unzipped folder.</li>
+            <li>Open any video on <strong>youtube.com</strong> — the practice bar appears right below the video!</li>
           </ol>
         </section>
 
         <section class="help-section">
-          <h3>3. Bluetooth MIDI on macOS</h3>
+          <h3>2. Or Install This Web App as a Desktop App</h3>
+          <p>Open this page in <strong>Google Chrome, Edge, Brave, or Arc</strong> and click <strong>⬇ Install App</strong> in the top bar (or the install icon in your browser's address bar) to create a standalone desktop/Dock icon on Windows, macOS, or Linux — no installer or security warnings.</p>
+        </section>
+
+        <section class="help-section">
+          <h3>3. USB MIDI — Plug &amp; Play (Windows, macOS &amp; Linux)</h3>
+          <ol>
+            <li>Plug in your M-VAVE Chocolate / Chocolate Plus over USB. On the <strong>Chocolate Plus</strong>, slide the back switch to <strong><code>U</code></strong> (USB Device mode; <code>O</code> = Off, <code>H</code> = USB Host).</li>
+            <li>Open YouTube (with the extension) or this app in <strong>Chrome, Edge, Brave, or Arc</strong> and allow MIDI access if prompted.</li>
+            <li>The status pill turns green (e.g. <code>MIDI: SINCO MIDI 1</code>). Default Program Change <code>PC 0–3</code> works out of the box!</li>
+            <li>Use the <strong>Layout</strong> selector for <strong>Transport</strong> (<code>A</code> Rewind, <code>B</code> Play/Pause, <code>C</code> Forward, <code>D</code> Restart) or <strong>Riff Looper</strong> (<code>A</code> Rewind, <code>B</code> Play/Pause, <code>C</code> Set A → Set B → Clear, <code>D</code> Cycle Speed).</li>
+          </ol>
+        </section>
+
+        <section class="help-section">
+          <h3>4. Bluetooth MIDI on macOS</h3>
           <ol>
             <li>Power on your M-VAVE Chocolate in MIDI mode.</li>
             <li>Open <strong>Audio MIDI Setup</strong> → menu bar <strong>Window → Show MIDI Studio</strong> → click the <strong>Bluetooth</strong> icon → connect <code>FootCtrl</code> / <code>M-VAVE</code>.</li>
@@ -496,16 +510,16 @@
         </section>
 
         <section class="help-section">
-          <h3>4. Bluetooth HID Keyboard Mode (Works in Safari &amp; All Browsers)</h3>
+          <h3>5. Bluetooth HID Keyboard Mode (Works in Safari &amp; All Browsers)</h3>
           <ol>
             <li>Configure the pedal to Bluetooth Keyboard mode in CubeSuite (e.g. <code>j</code>, <code>k</code>, <code>l</code>, <code>0</code>) and pair it in your OS Bluetooth settings.</li>
             <li>In <strong>Pedal Setup</strong>, apply a Keyboard/HID preset or use <strong>Key Learn</strong>.</li>
-            <li>Enable <strong>🔒 Pedal Lock</strong> in the top bar so clicking the video never traps focus inside YouTube.</li>
+            <li>In the standalone web app, enable <strong>🔒 Pedal Lock</strong> in the top bar so clicking the video never traps focus inside YouTube.</li>
           </ol>
         </section>
 
         <section class="help-section">
-          <h3>5. Avoiding Double-Triggers &amp; Bank Shifts</h3>
+          <h3>6. Avoiding Double-Triggers &amp; Bank Shifts</h3>
           <ul>
             <li><strong>Toggling CC</strong> (<code>127</code> on tap 1, <code>0</code> on tap 2): keep <strong>Toggle (Any Value)</strong> with <code>120 ms</code> debounce.</li>
             <li><strong>Momentary CC</strong> (<code>127</code> down, <code>0</code> up): set the switch's CC mode to <strong>Momentary (≥ 64)</strong>.</li>

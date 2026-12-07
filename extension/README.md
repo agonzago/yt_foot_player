@@ -6,7 +6,7 @@ Because this runs directly inside `youtube.com`, **100% of YouTube videos work**
 
 ---
 
-## Install in 30 Seconds (Windows, macOS & Linux)
+## 1. Install in 30 Seconds (Windows, macOS & Linux)
 
 1. Unzip **`yt-foot-player-extension.zip`** (or locate the `extension/` folder).
 2. Open your browser's Extensions page:
@@ -14,14 +14,40 @@ Because this runs directly inside `youtube.com`, **100% of YouTube videos work**
    - **Brave**: `brave://extensions`
    - **Edge**: `edge://extensions`
 3. Turn **Developer mode** ON (top-right toggle).
-4. Click **Load unpacked** and select the **`extension`** folder.
-5. Open any video on **https://www.youtube.com** — the **YT Foot Player** practice bar appears right underneath the video!
+4. Click **Load unpacked** and select the unzipped folder.
+5. Open any video on **https://www.youtube.com** (refresh once if a YouTube tab was already open) — the **YT Foot Player** practice bar appears right underneath the video!
 
 ---
 
-## Connecting Your M-VAVE Chocolate / Chocolate Plus
+## 2. Connect Your M-VAVE Chocolate / Chocolate Plus
 
-- **USB MIDI (Windows, macOS & Linux)**: Plug in via USB and slide the back switch on Chocolate Plus to **`U`**. Default **`PC 0–3`** on Channel 1 works out of the box!
+- **USB MIDI (Windows, macOS & Linux)**: Plug in via USB and slide the 3-way switch on the back of the Chocolate Plus to **`U`** (USB Device mode; `O` = Off, `H` = USB Host). Default **`PC 0–3`** on Channel 1 works out of the box!
 - **Bluetooth MIDI (macOS)**: Pair via **Audio MIDI Setup → Window → Show MIDI Studio → Bluetooth** → Connect `FootCtrl` / `M-VAVE`.
 - **Any other pedal**: Click **Pedal Setup** in the YouTube practice bar and use **MIDI Learn** or **Key Learn**.
 - **Want YouTube's native keyboard keys untouched?** Set **Input Mode** to **Web MIDI Only** inside **Pedal Setup**.
+
+---
+
+## 3. How to Use Your Pedals
+
+Use the **Layout** dropdown in the practice bar to switch between presets:
+
+- **Layout: Transport (Default)**
+  - **A** = Rewind (`-5s`)
+  - **B** = Play / Pause
+  - **C** = Forward (`+5s`)
+  - **D** = Restart (`0:00`, or jump to Loop A)
+
+- **Layout: Riff Looper** *(best for learning a solo/riff)*
+  - **A** = Rewind (`-5s`)
+  - **B** = Play / Pause
+  - **C** = **A–B Loop**:
+    1. Tap **C** at the start of the riff → sets **A**
+    2. Tap **C** at the end of the riff → sets **B** and starts looping immediately
+    3. Tap **C** a third time → clears the loop
+  - **D** = Cycle playback speed (`50% → 75% → 85% → 100%`)
+
+### Handy Extras
+- **Mouse loop selection**: Click **`✂ Select Loop`** (or hold `Shift` + drag across the timeline bar), then drag the **A** and **B** handles to fine-tune.
+- **Saved riffs & recent videos**: Click **`Riffs & Recent`** to save named loops (`"Intro"`, `"Solo"`) or switch between recently practiced YouTube videos.
+- **Hide when just watching**: Click **`▾ Hide`** in the bar or click the **YT Foot Player** icon in your browser toolbar.

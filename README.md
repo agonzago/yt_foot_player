@@ -1,36 +1,61 @@
 # YT Foot Player (`yt_foot_player`)
 
-**Live App (Installable PWA — Windows, macOS & Linux):** https://agonzago.github.io/yt_foot_player/  
+**Chrome / Edge / Brave Extension (Recommended — Works on 100% of YouTube Videos):**  
+Download **`yt-foot-player-extension.zip`** from the **[Latest Release](https://github.com/agonzago/yt_foot_player/releases/latest)** to control any video directly on `youtube.com` with zero embed restrictions.
+
+**Standalone Web App / Installable PWA (Windows, macOS & Linux):** https://agonzago.github.io/yt_foot_player/  
 Open in **Chrome, Edge, Brave, or Arc** and click **`⬇ Install App`** to install it as a standalone desktop app — no login or downloads required.
 
-A lightweight, zero-build, local web app for practicing music with YouTube videos hands-free using a Bluetooth or USB foot controller — built with **M-VAVE Chocolate / Chocolate Plus** in mind, and compatible with any MIDI or Bluetooth HID keyboard pedal via interactive Learn mode.
+A lightweight, zero-build practice player for controlling YouTube videos hands-free with a Bluetooth or USB foot controller — built with **M-VAVE Chocolate / Chocolate Plus** in mind, and compatible with any MIDI or Bluetooth HID keyboard pedal via interactive Learn mode.
 
-## Chrome / Edge / Brave Extension (Recommended for Official / VEVO Videos!)
+---
 
-Some YouTube music videos block external embedding (Error 101/150). Use the included **Chrome / Edge / Brave Extension** (`extension/`) to control **100% of videos directly on `youtube.com`** with your USB MIDI, Bluetooth MIDI, or Bluetooth HID foot pedal:
+## Chrome / Edge / Brave Extension (Recommended for Official / VEVO Videos)
+
+Many official/VEVO YouTube videos block external embedding (Error 101/150). Use the included **Chrome / Edge / Brave Extension** (`extension/`) to control **100% of videos directly on `youtube.com`** with your USB MIDI, Bluetooth MIDI, or Bluetooth HID foot pedal:
 
 1. Download **`yt-foot-player-extension.zip`** from the [Latest Release](https://github.com/agonzago/yt_foot_player/releases/latest) (or use the `extension/` folder in this repo) and unzip it.
-2. Open `chrome://extensions` (or `brave://extensions` / `edge://extensions`) and enable **Developer mode**.
+2. Open `chrome://extensions` (or `brave://extensions` / `edge://extensions`) and enable **Developer mode** (top-right toggle).
 3. Click **Load unpacked** and select the unzipped folder.
-4. Open any video on **https://www.youtube.com** — the **YT Foot Player** practice dock (A–B loop, speed, saved riffs, MIDI-Learn, flashing 4-pedal HUD) appears right beneath the video!
+4. Open any video on **https://www.youtube.com** (refresh once if a tab was already open) — the **YT Foot Player** practice bar appears right beneath the video!
+
+---
+
+## How to Use Your Pedals
+
+Use the **Layout** dropdown in the practice bar to switch between presets:
+
+- **Layout: Transport (Default)**
+  - **A** = Rewind (`-5s`)
+  - **B** = Play / Pause
+  - **C** = Forward (`+5s`)
+  - **D** = Restart (`0:00`, or jump to Loop A)
+- **Layout: Riff Looper** *(best for learning a riff or solo)*
+  - **A** = Rewind (`-5s`)
+  - **B** = Play / Pause
+  - **C** = **A–B Loop** — tap once to set **A**, tap again to set **B** and start looping, tap a third time to clear
+  - **D** = Cycle playback speed (`50% → 75% → 85% → 100%`)
+- **Drag-to-Select Loop**: Click **`✂ Select Loop`** (or hold `Shift` and drag across the timeline), then drag the **A** and **B** handles to fine-tune.
+- **Saved Riffs & Recent Videos**: Click **`Riffs & Recent`** (extension) or **`Recent` / `Library`** (web app) to save named loops per track and jump back to recently practiced videos.
+- **Remap Any Pedal**: Open **`Pedal Setup`** and use **MIDI Learn** or **Key Learn**.
 
 ---
 
 ## Features
 
-- **Hands-Free Transport & Practice Controls**: Play/Pause, Rewind/Forward (`2s`, `3s`, `5s`, `10s`, `15s`), Restart (`0:00` or Loop A with optional Pre-roll), and Speed cycling (`50%`, `75%`, `85%`, `100%`, safely snapped to YouTube's available playback rates).
-- **Single-Switch A–B Loop Engine**: One footswitch cycles cleanly through `Set A → Set B & Loop → Clear`, with `±0.25s` nudge buttons, interactive timeline markers, and named Riff Bookmarks per video.
+- **Hands-Free Transport & Practice Controls**: Play/Pause, Rewind/Forward (`2s`, `3s`, `5s`, `10s`, `15s`), Restart (`0:00` or Loop A with optional Pre-roll), and Speed cycling (`50%`, `75%`, `85%`, `100%`).
+- **Single-Switch A–B Loop Engine**: One footswitch cycles cleanly through `Set A → Set B & Loop → Clear`, with `±0.25s` nudge buttons, draggable timeline markers, and named Riff Bookmarks per video.
 - **Unified Web MIDI + Keyboard/HID Input**:
   - Supports **Program Change (PC)**, **Control Change (CC)** in both **Toggle (`any-value`)** and **Momentary (`high-only ≥ 64`)** modes, and **Note On**.
   - Per-switch debounce (`120 ms` default) prevents mechanical switch bounce and press/release double-triggers.
   - Built-in **MIDI-Learn**, **Key-Learn**, and **Live MIDI Monitor** (last 10 raw messages).
-  - **Pedal Focus Lock** prevents YouTube's `<iframe>` from stealing keyboard/HID focus.
+  - **Pedal Focus Lock** prevents YouTube's `<iframe>` from stealing keyboard/HID focus in the standalone web app.
 - **Across-the-Room Studio UI**: Dark, high-contrast display with large timestamps, playback/loop status badges, and a live 4-switch Pedal HUD that flashes on every trigger.
-- **Local Persistence & Portable Backup**: Saves settings, pedal bindings, videos, and named A–B riff bookmarks in `localStorage`, plus one-click JSON export/import.
+- **Local Persistence & Portable Backup**: Saves settings, pedal bindings, recent videos, and named A–B riff bookmarks locally, plus one-click JSON export/import compatible between the extension and web app.
 
 ---
 
-## Quick Start
+## Running the Standalone Web App Locally
 
 ### macOS (Double-Click)
 1. Double-click **`start.command`** in Finder.
@@ -58,29 +83,9 @@ Start without auto-opening a browser tab:
 
 | Mode | Supported Browsers |
 | :--- | :--- |
+| **Chrome/Edge/Brave Extension (Direct on youtube.com)** | **Google Chrome, Brave, Edge, Arc** (Windows, macOS & Linux) |
 | **Web MIDI Mode** (USB MIDI & Bluetooth LE MIDI) | **Google Chrome, Brave, Edge, Arc** (Chromium-based) |
 | **Bluetooth HID / Keyboard Mode** | **All browsers** (including **Safari**, Chrome, Firefox, Edge) |
-
----
-
-## Sharing With Friends (Installable Desktop App — Windows, macOS & Linux)
-
-YT Foot Player is a ready-to-deploy **Progressive Web App (PWA)** with relative paths (`manifest.webmanifest` + `sw.js`). Hosting it over free HTTPS lets friends on **Windows, macOS, and Linux** install it like a native desktop app with **zero OS security warnings**, zero Python/driver setup, and full Web MIDI support.
-
-### Option 1: GitHub Pages (Free)
-1. Push this folder to a GitHub repository (e.g., `yt_foot_player`).
-2. Open the repository **Settings → Pages**.
-3. Under **Build and deployment**, set **Source** to **Deploy from a branch**, select `main` and `/ (root)`, and click **Save**.
-4. Share the generated HTTPS URL (`https://<username>.github.io/<repo>/`) with your friends.
-
-### Option 2: Cloudflare Pages or Netlify Drop (Free, Even Faster)
-- **Cloudflare Pages**: Create a Pages project, connect the repo (or drag-and-drop upload the folder) with **no build command** and output directory `/`.
-- **Netlify Drop**: Drag and drop the folder onto `https://app.netlify.com/drop` for an instant HTTPS link.
-
-### How Your Friends Install It
-1. Open the HTTPS link in **Chrome, Edge, Brave, or Arc**.
-2. Click **`⬇ Install App`** in the top bar (or the install icon in the browser address bar).
-3. It creates a standalone desktop / Start Menu / macOS Dock app icon with its own window. All settings and saved riffs remain private in each user's local browser storage.
 
 ---
 
@@ -88,40 +93,40 @@ YT Foot Player is a ready-to-deploy **Progressive Web App (PWA)** with relative 
 
 ### USB MIDI (Plug & Play on Windows, macOS & Linux)
 1. Plug the pedal in via USB. On the **Chocolate Plus**, set the 3-way switch on the back to **`U`** (USB Device mode; `O` = Off, `H` = USB Host for connecting directly to another hardware pedal).
-2. Open YT Foot Player in **Chrome, Edge, Brave, or Arc** and allow MIDI permission if prompted.
+2. Open YouTube (with the extension) or YT Foot Player in **Chrome, Edge, Brave, or Arc** and allow MIDI permission if prompted.
 3. Default Program Change messages (`PC 0–3` on Channel 1 for switches A–D) work out of the box. *(If switches ever stop responding, tap `A+B` on the pedal to return to Bank `00`.)*
 
 ### Pairing Over Bluetooth on macOS
 
-### Option A: Bluetooth MIDI Mode (Recommended)
+#### Option A: Bluetooth MIDI Mode (Recommended)
 Works reliably with zero keyboard-focus conflicts.
 
 1. Power on your M-VAVE Chocolate in a MIDI mode (Program Change or CC via CubeSuite).
 2. On macOS, open **Audio MIDI Setup** (Spotlight → `Audio MIDI Setup`).
 3. From the top menu bar, select **Window → Show MIDI Studio**.
 4. Click the **Bluetooth** icon in the MIDI Studio toolbar, locate `FootCtrl` / `M-VAVE`, and click **Connect**.
-5. Open **`http://127.0.0.1:8765`** in **Chrome, Brave, Edge, or Arc**.
+5. Open YouTube (with the extension) or YT Foot Player in **Chrome, Brave, Edge, or Arc**.
 6. Click **Pedal Setup**:
    - Choose a Chocolate preset (**PC 0–3**, **CC Toggle**, or **CC Momentary**), or
    - Click **MIDI Learn** on each switch (`A`, `B`, `C`, `D`) and tap the corresponding footswitch.
 
-### Option B: Bluetooth HID Keyboard Mode (Works in Safari)
+#### Option B: Bluetooth HID Keyboard Mode (Works in Safari)
 1. Set your M-VAVE Chocolate to Keyboard mode in CubeSuite (e.g., `j`, `k`, `l`, `0` or Arrow/Space keys).
 2. Pair it in **macOS System Settings → Bluetooth**.
-3. Open **`http://127.0.0.1:8765`** in any browser (including Safari).
+3. Open YT Foot Player in any browser (including Safari).
 4. Click **Pedal Setup** → apply a Keyboard/HID preset or use **Key Learn**.
-5. Toggle **🔒 Pedal Lock** ON in the top bar so clicking the video plays/pauses without trapping keyboard focus inside the YouTube iframe.
+5. In the standalone web app, toggle **🔒 Pedal Lock** ON in the top bar so clicking the video plays/pauses without trapping keyboard focus inside the YouTube iframe.
 
 ---
 
 ## Troubleshooting
 
+- **YouTube Error 101 / 150 (Video cannot be embedded)**: Install the **[Chrome / Edge / Brave Extension](https://github.com/agonzago/yt_foot_player/releases/latest)** — it runs directly on `youtube.com` so 100% of videos work with no embed restrictions.
 - **Pedal fires twice per tap (double-triggering)**:
   - Open **Pedal Setup → Live MIDI Monitor** and tap a switch once.
   - If you see `val = 127` on press and `val = 0` on release (momentary mode), change that switch's CC Trigger Mode to **Momentary (≥ 64)**.
   - If you see `val = 127` on the first tap and `val = 0` on the second tap (toggle mode), keep **Toggle (Any Value)** and adjust **MIDI Debounce** (default `120 ms`).
-- **YouTube Error 101 / 150**: The uploader disabled external embedding for that video — try another upload of the track.
-- **YouTube Error 153**: Make sure you are accessing the app at `http://127.0.0.1:8765`, not via `file://`.
+- **YouTube Error 153**: Make sure you are accessing the standalone app at `http://127.0.0.1:8765` (or the hosted HTTPS link), not via `file://`.
 - **Keyboard/HID pedal stops responding after clicking the YouTube video**: Click **Return Focus (Esc)** in the amber banner or enable **🔒 Pedal Lock** in the top bar.
 
 ---

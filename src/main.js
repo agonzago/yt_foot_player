@@ -6,6 +6,7 @@ import { createStore, LOOP_STATES } from './state.js';
 import {
   YouTubeController,
   parseYouTubeInput,
+  fetchYouTubeTitle,
   PLAYER_STATES,
 } from './youtube.js';
 import {
@@ -134,6 +135,30 @@ function bootstrap() {
     ui.renderFull(store.getState());
   }
 
+  const titleLookupsInFlight = new Set();
+
+  function ensureVideoTitle(videoId) {
+    if (!videoId || titleLookupsInFlight.has(videoId)) return;
+    const entry = store.getState().library[videoId];
+    const hasRealTitle = Boolean(entry?.title && entry.title !== videoId);
+    if (hasRealTitle) return;
+
+    titleLookupsInFlight.add(videoId);
+    fetchYouTubeTitle(videoId)
+      .then((title) => {
+        if (!title) return;
+        const latest = store.getState().library[videoId];
+        if (latest && latest.title && latest.title !== videoId) return;
+        store.dispatch({
+          type: 'UPDATE_VIDEO_META',
+          payload: { videoId, title, preserveOrder: true },
+        });
+      })
+      .finally(() => {
+        titleLookupsInFlight.delete(videoId);
+      });
+  }
+
   function applyEffects(effects) {
     for (const effect of effects) {
       switch (effect.type) {
@@ -152,6 +177,7 @@ function bootstrap() {
             autoplay: Boolean(effect.autoplay),
             startSeconds: effect.startSeconds || 0,
           });
+          ensureVideoTitle(effect.videoId);
           break;
         case 'TOAST':
           ui.showToast(effect.message);
@@ -405,6 +431,11 @@ function bootstrap() {
   // Initial render and hardware init
   const initialState = store.getState();
   ui.renderFull(initialState);
+  for (const entry of Object.values(initialState.library)) {
+    if (entry && (!entry.title || entry.title === entry.id)) {
+      ensureVideoTitle(entry.id);
+    }
+  }
   syncInputModes(initialState.settings);
   keyboard.start();
   midi.connect();

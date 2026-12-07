@@ -130,6 +130,35 @@ export function parseYouTubeId(input) {
 }
 
 /**
+ * Return the standard medium-quality YouTube thumbnail URL for a valid video ID.
+ */
+export function getYouTubeThumbnailUrl(videoId) {
+  if (!videoId || !YOUTUBE_ID_RE.test(videoId)) return '';
+  return `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
+}
+
+/**
+ * Best-effort title lookup via YouTube's public oEmbed endpoint (no API key required).
+ * Returns trimmed title string or null on failure/offline.
+ */
+export async function fetchYouTubeTitle(videoId, fetchImpl = globalThis.fetch) {
+  if (!videoId || !YOUTUBE_ID_RE.test(videoId) || typeof fetchImpl !== 'function') {
+    return null;
+  }
+  try {
+    const url = `https://www.youtube.com/oembed?url=${encodeURIComponent(
+      `https://www.youtube.com/watch?v=${videoId}`,
+    )}&format=json`;
+    const resp = await fetchImpl(url);
+    if (!resp || !resp.ok) return null;
+    const data = await resp.json();
+    return typeof data?.title === 'string' && data.title.trim() ? data.title.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Clamp/snap a desired playback rate to the nearest available rate reported by YouTube.
  */
 export function snapSpeedToAvailable(desired, availableRates) {

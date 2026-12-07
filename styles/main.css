@@ -103,11 +103,148 @@ body {
   box-shadow: 0 0 10px var(--emerald);
 }
 
+.url-bar-wrap {
+  position: relative;
+  flex: 1 1 300px;
+  max-width: 590px;
+}
+
 .url-form {
   display: flex;
-  flex: 1 1 260px;
-  max-width: 520px;
+  width: 100%;
   gap: 0.4rem;
+}
+
+.btn-recent {
+  background: var(--bg-base);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.btn-recent[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.14);
+  color: #e0f2fe;
+}
+
+.recent-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.2);
+  color: #bae6fd;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* Quick Recent Videos Popover */
+.recent-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: min(420px, 92vw);
+  max-height: 400px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.recent-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.recent-popover-title {
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.recent-filter-input {
+  flex: 1;
+  max-width: 220px;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.82rem;
+}
+
+.recent-popover-list {
+  overflow-y: auto;
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.recent-pop-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--bg-base);
+  cursor: pointer;
+  transition: background 110ms ease, border-color 110ms ease;
+}
+
+.recent-pop-item:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.recent-pop-item.is-active {
+  border-color: var(--emerald);
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.video-thumb-sm {
+  width: 68px;
+  height: 38px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: #05070b;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+
+.recent-pop-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.recent-pop-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-pop-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-top: 0.12rem;
 }
 
 .url-input,
@@ -959,6 +1096,157 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+}
+
+
+/* Recently Played Horizontal Strip (below Pedal HUD) */
+.recent-strip-section {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.7rem 0.9rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.recent-strip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.recent-strip-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.recent-strip {
+  display: flex;
+  gap: 0.65rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.recent-card {
+  position: relative;
+  flex: 0 0 218px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 120ms ease, transform 90ms ease, background 120ms ease;
+}
+
+.recent-card:hover {
+  border-color: var(--accent);
+  background: var(--bg-elevated);
+  transform: translateY(-1px);
+}
+
+.recent-card.is-active {
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
+}
+
+.recent-card-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #040609;
+  overflow: hidden;
+}
+
+.recent-card-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.recent-card-playing-tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: rgba(16, 185, 129, 0.92);
+  color: #031a0f;
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.recent-card-remove {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(10, 13, 18, 0.82);
+  color: #e2e8f0;
+  font-size: 0.72rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+
+.recent-card:hover .recent-card-remove,
+.recent-card:focus-within .recent-card-remove {
+  opacity: 1;
+}
+
+.recent-card-remove:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.recent-card-body {
+  padding: 0.48rem 0.55rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.recent-card-title {
+  font-size: 0.83rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.05em;
+}
+
+.recent-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.list-item--with-thumb {
+  gap: 0.65rem;
 }
 
 /* Drawers & Modals */

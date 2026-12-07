@@ -4,10 +4,10 @@
  */
 
 import { ACTION_LIST, getSwitchDisplayAction } from './presets.js';
-import { formatTime, LOOP_STATES } from './state.js';
+import { formatTime, LOOP_STATES, getRecentVideos } from './state.js';
 import { formatMidiBinding, formatMidiMessage } from './midi.js';
 import { formatKeyBinding } from './keyboard.js';
-import { PLAYER_STATES } from './youtube.js';
+import { PLAYER_STATES, getYouTubeThumbnailUrl } from './youtube.js';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -31,6 +31,9 @@ export class UIController {
     this.dragCurrentRatio = 0;
     this._lastRenderedSwitchesKey = '';
     this._lastRenderedLibraryKey = '';
+    this.recentPopoverOpen = false;
+    this.recentFilterQuery = '';
+    this._lastStateForRecents = null;
 
     this.el = this._collectElements();
     this._bindStaticEvents();
@@ -41,6 +44,15 @@ export class UIController {
     return {
       loadForm: byId('load-form'),
       urlInput: byId('url-input'),
+      btnRecentMenu: byId('btn-recent-menu'),
+      recentCountBadge: byId('recent-count-badge'),
+      recentPopover: byId('recent-popover'),
+      recentFilterInput: byId('recent-filter-input'),
+      recentPopoverList: byId('recent-popover-list'),
+      recentVideosSection: byId('recent-videos-section'),
+      recentStripCount: byId('recent-strip-count'),
+      recentVideosStrip: byId('recent-videos-strip'),
+      btnRecentOpenLibrary: byId('btn-recent-open-library'),
       topLayoutSelect: byId('top-layout-select'),
       btnFocusLock: byId('btn-focus-lock'),
       midiStatusPill: byId('midi-status-pill'),
@@ -146,8 +158,50 @@ export class UIController {
     // URL load form
     el.loadForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      this.setRecentPopoverOpen(false);
       callbacks.onLoadUrl?.(el.urlInput.value);
     });
+
+    // Recent videos quick popover & bottom strip
+    el.btnRecentMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.setRecentPopoverOpen(!this.recentPopoverOpen);
+    });
+
+    el.recentFilterInput.addEventListener('input', () => {
+      this.recentFilterQuery = el.recentFilterInput.value.trim().toLowerCase();
+      if (this._lastStateForRecents) {
+        this._renderRecentPopoverList(this._lastStateForRecents);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!this.recentPopoverOpen) return;
+      if (
+        !el.recentPopover.contains(e.target) &&
+        !el.btnRecentMenu.contains(e.target)
+      ) {
+        this.setRecentPopoverOpen(false);
+      }
+    });
+
+    const handleRecentContainerClick = (e, closePopover) => {
+      const delBtn = e.target.closest('[data-delete-video]');
+      if (delBtn) {
+        e.stopPropagation();
+        callbacks.onDeleteVideo?.(delBtn.dataset.deleteVideo);
+        return;
+      }
+      const card = e.target.closest('[data-load-video]');
+      if (card) {
+        callbacks.onLoadSavedVideo?.(card.dataset.loadVideo);
+        if (closePopover) this.setRecentPopoverOpen(false);
+      }
+    };
+
+    el.recentPopoverList.addEventListener('click', (e) => handleRecentContainerClick(e, true));
+    el.recentVideosStrip.addEventListener('click', (e) => handleRecentContainerClick(e, false));
+    el.btnRecentOpenLibrary.addEventListener('click', () => this.openDrawer('library'));
 
     // Top controls
     el.topLayoutSelect.addEventListener('change', () => {
@@ -186,6 +240,10 @@ export class UIController {
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (this.recentPopoverOpen) {
+          this.setRecentPopoverOpen(false);
+          return;
+        }
         if (this.selectLoopMode) {
           this.setSelectLoopMode(false);
           return;
@@ -492,6 +550,22 @@ export class UIController {
     this.el.timelineSelectHint.hidden = !this.selectLoopMode;
     if (!this.selectLoopMode) {
       this.el.timelineDragPreview.hidden = true;
+    }
+  }
+
+  setRecentPopoverOpen(open) {
+    const next = Boolean(open);
+    this.recentPopoverOpen = next;
+    this.el.recentPopover.hidden = !next;
+    this.el.btnRecentMenu.setAttribute('aria-expanded', String(next));
+    if (!next) {
+      this.recentFilterQuery = '';
+      this.el.recentFilterInput.value = '';
+    } else if (this._lastStateForRecents) {
+      this._renderRecentPopoverList(this._lastStateForRecents);
+      if (!this.el.recentFilterInput.hidden) {
+        setTimeout(() => this.el.recentFilterInput.focus(), 20);
+      }
     }
   }
 
@@ -951,7 +1025,7 @@ export class UIController {
       }
     }
 
-    const videos = Object.values(state.library).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const videos = getRecentVideos(state.library, 0);
     if (videos.length === 0) {
       el.savedVideosList.innerHTML = '<p class="muted-note">Loaded videos will appear here automatically.</p>';
     } else {
@@ -959,11 +1033,13 @@ export class UIController {
         .map((v) => {
           const isCurrent = v.id === videoId ? ' is-active' : '';
           const riffCount = Array.isArray(v.bookmarks) ? v.bookmarks.length : 0;
+          const thumb = getYouTubeThumbnailUrl(v.id);
           return `
-            <div class="list-item${isCurrent}">
+            <div class="list-item list-item--with-thumb${isCurrent}">
+              <img class="video-thumb-sm" src="${escapeHtml(thumb)}" alt="" loading="lazy" data-load-video="${escapeHtml(v.id)}">
               <div class="list-item-main" data-load-video="${escapeHtml(v.id)}">
                 <div class="list-item-title">${escapeHtml(v.title || v.id)}</div>
-                <div class="list-item-meta">${escapeHtml(v.id)} · ${Math.round((v.lastSpeed || 1) * 100)}% · ${riffCount} riff${riffCount === 1 ? '' : 's'}</div>
+                <div class="list-item-meta">${Math.round((v.lastSpeed || 1) * 100)}% · ${riffCount} riff${riffCount === 1 ? '' : 's'}</div>
               </div>
               <div class="list-item-actions">
                 <button type="button" class="btn btn-sm" data-load-video="${escapeHtml(v.id)}">Load</button>
@@ -974,5 +1050,92 @@ export class UIController {
         })
         .join('');
     }
+
+    this._lastStateForRecents = state;
+    this._renderRecents(state, videos);
+  }
+
+  _renderRecents(state, allVideos) {
+    const { el } = this;
+    const count = allVideos.length;
+    el.btnRecentMenu.hidden = count === 0;
+    el.recentCountBadge.textContent = String(count);
+    el.recentStripCount.textContent = String(count);
+    el.recentVideosSection.hidden = count === 0;
+
+    if (count === 0) {
+      if (this.recentPopoverOpen) this.setRecentPopoverOpen(false);
+      el.recentVideosStrip.innerHTML = '';
+      el.recentPopoverList.innerHTML = '';
+      return;
+    }
+
+    const currentId = state.video.id;
+    const stripVideos = allVideos.slice(0, 12);
+    el.recentVideosStrip.innerHTML = stripVideos
+      .map((v) => {
+        const isCurrent = v.id === currentId;
+        const riffCount = Array.isArray(v.bookmarks) ? v.bookmarks.length : 0;
+        const thumb = getYouTubeThumbnailUrl(v.id);
+        return `
+          <div class="recent-card${isCurrent ? ' is-active' : ''}" data-load-video="${escapeHtml(v.id)}" title="Play ${escapeHtml(v.title || v.id)}">
+            <div class="recent-card-thumb-wrap">
+              <img class="recent-card-thumb" src="${escapeHtml(thumb)}" alt="" loading="lazy">
+              ${isCurrent ? '<span class="recent-card-playing-tag">Active</span>' : ''}
+              <button type="button" class="recent-card-remove" data-delete-video="${escapeHtml(v.id)}" title="Remove from recently played" aria-label="Remove ${escapeHtml(v.title || v.id)}">✕</button>
+            </div>
+            <div class="recent-card-body">
+              <div class="recent-card-title">${escapeHtml(v.title || v.id)}</div>
+              <div class="recent-card-meta">
+                <span>${Math.round((v.lastSpeed || 1) * 100)}% speed</span>
+                <span>${riffCount} riff${riffCount === 1 ? '' : 's'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    this._renderRecentPopoverList(state);
+  }
+
+  _renderRecentPopoverList(state) {
+    const { el } = this;
+    const allVideos = getRecentVideos(state.library, 0);
+    el.recentFilterInput.hidden = allVideos.length <= 4;
+
+    const q = this.recentFilterQuery;
+    const filtered = q
+      ? allVideos.filter(
+          (v) =>
+            (v.title || '').toLowerCase().includes(q) ||
+            (v.id || '').toLowerCase().includes(q),
+        )
+      : allVideos;
+
+    if (filtered.length === 0) {
+      el.recentPopoverList.innerHTML =
+        '<p class="muted-note" style="padding: 0.5rem;">No matching videos.</p>';
+      return;
+    }
+
+    const currentId = state.video.id;
+    el.recentPopoverList.innerHTML = filtered
+      .map((v) => {
+        const isCurrent = v.id === currentId;
+        const riffCount = Array.isArray(v.bookmarks) ? v.bookmarks.length : 0;
+        const thumb = getYouTubeThumbnailUrl(v.id);
+        return `
+          <div class="recent-pop-item${isCurrent ? ' is-active' : ''}" data-load-video="${escapeHtml(v.id)}">
+            <img class="video-thumb-sm" src="${escapeHtml(thumb)}" alt="" loading="lazy">
+            <div class="recent-pop-info">
+              <div class="recent-pop-title">${escapeHtml(v.title || v.id)}</div>
+              <div class="recent-pop-meta">${isCurrent ? 'Active · ' : ''}${Math.round((v.lastSpeed || 1) * 100)}% · ${riffCount} riff${riffCount === 1 ? '' : 's'}</div>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" data-delete-video="${escapeHtml(v.id)}" title="Remove">✕</button>
+          </div>
+        `;
+      })
+      .join('');
   }
 }

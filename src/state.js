@@ -720,18 +720,21 @@ export function reduceState(state, action) {
     case 'UPDATE_VIDEO_META': {
       const videoId = payload.videoId || state.video.id;
       if (!videoId) return { state, effects };
+      const existingEntry = state.library[videoId];
       const nextTitle = typeof payload.title === 'string' && payload.title.trim()
         ? payload.title.trim()
-        : state.video.title;
+        : (existingEntry?.title || state.video.title);
       const nextLibrary = { ...state.library };
       const entry = ensureLibraryEntry(
         nextLibrary,
         videoId,
         nextTitle,
-        state.playback.speed,
+        existingEntry?.lastSpeed ?? state.playback.speed,
       );
       if (nextTitle) entry.title = nextTitle;
-      entry.updatedAt = Date.now();
+      if (!payload.preserveOrder || !existingEntry?.updatedAt) {
+        entry.updatedAt = Date.now();
+      }
       nextLibrary[videoId] = entry;
 
       return {
@@ -931,6 +934,18 @@ export function reduceState(state, action) {
     default:
       return { state, effects };
   }
+}
+
+
+/**
+ * Return recently played videos sorted most-recent-first.
+ */
+export function getRecentVideos(library, limit = 12) {
+  if (!library || typeof library !== 'object') return [];
+  const list = Object.values(library)
+    .filter((v) => v && typeof v.id === 'string')
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  return Number.isFinite(limit) && limit > 0 ? list.slice(0, limit) : list;
 }
 
 export function createStore(initialState = createInitialState()) {

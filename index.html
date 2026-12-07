@@ -20,17 +20,49 @@
         <span class="brand-name">YT Foot Player</span>
       </div>
 
-      <form id="load-form" class="url-form" autocomplete="off">
-        <input
-          id="url-input"
-          class="url-input"
-          type="text"
-          placeholder="Paste YouTube URL or 11-char video ID..."
-          aria-label="YouTube URL or Video ID"
-          spellcheck="false"
-        >
-        <button type="submit" class="btn btn-primary">Load</button>
-      </form>
+      <div class="url-bar-wrap">
+        <form id="load-form" class="url-form" autocomplete="off">
+          <input
+            id="url-input"
+            class="url-input"
+            type="text"
+            placeholder="Paste YouTube URL or 11-char video ID..."
+            aria-label="YouTube URL or Video ID"
+            spellcheck="false"
+          >
+          <button type="submit" class="btn btn-primary">Load</button>
+          <button
+            id="btn-recent-menu"
+            type="button"
+            class="btn btn-recent"
+            aria-expanded="false"
+            aria-controls="recent-popover"
+            title="Switch to a recently played video"
+            hidden
+          >
+            <span>Recent</span>
+            <span id="recent-count-badge" class="recent-badge">0</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+        </form>
+
+        <!-- Quick Recent Videos Popover -->
+        <div id="recent-popover" class="recent-popover" hidden role="region" aria-label="Recently Played Videos">
+          <div class="recent-popover-head">
+            <span class="recent-popover-title">Recently Played</span>
+            <input
+              id="recent-filter-input"
+              type="text"
+              class="text-input recent-filter-input"
+              placeholder="Filter songs…"
+              aria-label="Filter recent videos"
+              autocomplete="off"
+              hidden
+            >
+          </div>
+          <div id="recent-popover-list" class="recent-popover-list"></div>
+        </div>
+      </div>
 
       <div class="topbar-controls">
         <label class="compact-select-wrap" title="Switch Action Layout Preset">
@@ -239,6 +271,18 @@
       <!-- Live Pedal HUD Strip -->
       <section class="pedal-hud-section" aria-label="Foot Pedal Live HUD">
         <div id="pedal-hud" class="pedal-hud"></div>
+      </section>
+
+      <!-- Recently Played Videos Strip -->
+      <section id="recent-videos-section" class="recent-strip-section" hidden aria-label="Recently Played Videos">
+        <div class="recent-strip-header">
+          <div class="recent-strip-title-row">
+            <span class="status-label">RECENTLY PLAYED</span>
+            <span id="recent-strip-count" class="recent-badge">0</span>
+          </div>
+          <button id="btn-recent-open-library" type="button" class="btn btn-ghost btn-sm">Manage Library</button>
+        </div>
+        <div id="recent-videos-strip" class="recent-strip"></div>
       </section>
     </main>
   </div>

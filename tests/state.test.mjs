@@ -7,6 +7,7 @@ import {
   LOOP_STATES,
   MIN_LOOP_DURATION,
   formatTime,
+  getRecentVideos,
 } from '../src/state.js';
 import {
   validateImportData,
@@ -262,4 +263,26 @@ test('SET_LOOP_A, SET_LOOP_B, and drag-select SET_LOOP_BOUNDS normalize order an
   // Drag marker B past duration -> clamps to 100
   state = reduceState(state, { type: 'SET_LOOP_B', payload: { time: 120 } }).state;
   assert.equal(state.loop.b, 100);
+});
+
+test('getRecentVideos sorts most-recent-first and preserveOrder keeps recency intact', () => {
+  let state = createInitialState({
+    library: {
+      aaaaaaaaaaa: { id: 'aaaaaaaaaaa', title: 'Old Song', lastSpeed: 1, updatedAt: 1000, bookmarks: [] },
+      bbbbbbbbbbb: { id: 'bbbbbbbbbbb', title: 'bbbbbbbbbbb', lastSpeed: 0.75, updatedAt: 2000, bookmarks: [] },
+      ccccccccccc: { id: 'ccccccccccc', title: 'Newest Song', lastSpeed: 1, updatedAt: 3000, bookmarks: [] },
+    },
+  });
+
+  // Backfilling title for middle video with preserveOrder keeps Newest Song on top
+  state = reduceState(state, {
+    type: 'UPDATE_VIDEO_META',
+    payload: { videoId: 'bbbbbbbbbbb', title: 'Middle Song', preserveOrder: true },
+  }).state;
+
+  const recents = getRecentVideos(state.library, 2);
+  assert.equal(recents.length, 2);
+  assert.equal(recents[0].id, 'ccccccccccc');
+  assert.equal(recents[1].id, 'bbbbbbbbbbb');
+  assert.equal(recents[1].title, 'Middle Song');
 });

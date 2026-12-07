@@ -4,7 +4,7 @@
  * never intercepts YouTube / third-party requests.
  */
 
-const CACHE_NAME = 'yt-foot-player-shell-v1';
+const CACHE_NAME = 'yt-foot-player-shell-v2';
 
 const APP_SHELL_ASSETS = [
   './',

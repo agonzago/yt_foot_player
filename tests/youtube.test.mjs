@@ -6,6 +6,8 @@ import {
   parseTimestamp,
   snapSpeedToAvailable,
   describeYouTubeError,
+  getYouTubeThumbnailUrl,
+  fetchYouTubeTitle,
 } from '../src/youtube.js';
 
 const SAMPLE_ID = 'dQw4w9WgXcQ';
@@ -80,4 +82,24 @@ test('describeYouTubeError explains embed restriction errors clearly', () => {
   assert.match(describeYouTubeError(150), /disabled/i);
   assert.match(describeYouTubeError(101), /disabled/i);
   assert.match(describeYouTubeError(153), /127\.0\.0\.1/);
+});
+
+test('getYouTubeThumbnailUrl builds mqdefault thumbnail URL for valid IDs', () => {
+  assert.equal(getYouTubeThumbnailUrl(SAMPLE_ID), `https://i.ytimg.com/vi/${SAMPLE_ID}/mqdefault.jpg`);
+  assert.equal(getYouTubeThumbnailUrl('bad'), '');
+  assert.equal(getYouTubeThumbnailUrl(null), '');
+});
+
+test('fetchYouTubeTitle extracts oEmbed title and handles failures gracefully', async () => {
+  const okFetch = async () => ({
+    ok: true,
+    json: async () => ({ title: '  Pink Floyd - Comfortably Numb  ' }),
+  });
+  assert.equal(await fetchYouTubeTitle(SAMPLE_ID, okFetch), 'Pink Floyd - Comfortably Numb');
+
+  const failFetch = async () => ({ ok: false });
+  assert.equal(await fetchYouTubeTitle(SAMPLE_ID, failFetch), null);
+
+  const errFetch = async () => { throw new Error('offline'); };
+  assert.equal(await fetchYouTubeTitle(SAMPLE_ID, errFetch), null);
 });

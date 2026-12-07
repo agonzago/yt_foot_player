@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>YT Foot Player</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 300px;
+      background: #0a0d12;
+      color: #f5f7fb;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 14px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .head img {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+    }
+    .head h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .head p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .card {
+      background: #131823;
+      border: 1px solid #283349;
+      border-radius: 10px;
+      padding: 11px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .dot.ok { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .dot.warn { background: #f59e0b; }
+    .btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #38bdf8;
+      background: #0ea5e9;
+      color: #03131f;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 7px;
+    }
+    .btn:hover { background: #38bdf8; }
+    .btn-ghost {
+      background: #1a2130;
+      border-color: #283349;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .btn-ghost:hover { background: #242e42; }
+    .tip {
+      font-size: 11px;
+      color: #94a3b8;
+      margin: 4px 0 0;
+    }
+    code {
+      font-family: ui-monospace, Menlo, monospace;
+      background: rgba(56, 189, 248, 0.14);
+      color: #bae6fd;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <img src="icons/icon-48.png" alt="">
+    <div>
+      <h1>YT Foot Player</h1>
+      <p>MIDI &amp; Foot Pedal Control for YouTube</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="status-row">
+      <span id="status-dot" class="dot"></span>
+      <span id="status-text">Checking active tab…</span>
+    </div>
+    <div id="status-detail"></div>
+  </div>
+
+  <button id="btn-toggle-bar" class="btn" hidden>Toggle Practice Bar</button>
+  <button id="btn-open-pedal" class="btn btn-ghost" hidden>Open Pedal Setup</button>
+  <button id="btn-open-youtube" class="btn" hidden>Open YouTube</button>
+
+  <p class="tip">
+    <strong>M-VAVE Chocolate Plus:</strong> Set back switch to <code>U</code> for USB MIDI, or pair Bluetooth MIDI. Works on 100% of YouTube videos.
+  </p>
+
+  <script src="popup.js"></script>
+</body>
+</html>

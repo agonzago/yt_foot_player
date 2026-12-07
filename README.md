@@ -5,6 +5,17 @@ Open in **Chrome, Edge, Brave, or Arc** and click **`⬇ Install App`** to insta
 
 A lightweight, zero-build, local web app for practicing music with YouTube videos hands-free using a Bluetooth or USB foot controller — built with **M-VAVE Chocolate / Chocolate Plus** in mind, and compatible with any MIDI or Bluetooth HID keyboard pedal via interactive Learn mode.
 
+## Chrome / Edge / Brave Extension (Recommended for Official / VEVO Videos!)
+
+Some YouTube music videos block external embedding (Error 101/150). Use the included **Chrome / Edge / Brave Extension** (`extension/`) to control **100% of videos directly on `youtube.com`** with your USB MIDI, Bluetooth MIDI, or Bluetooth HID foot pedal:
+
+1. Download **`yt-foot-player-extension.zip`** from the [Latest Release](https://github.com/agonzago/yt_foot_player/releases/latest) (or use the `extension/` folder in this repo) and unzip it.
+2. Open `chrome://extensions` (or `brave://extensions` / `edge://extensions`) and enable **Developer mode**.
+3. Click **Load unpacked** and select the unzipped folder.
+4. Open any video on **https://www.youtube.com** — the **YT Foot Player** practice dock (A–B loop, speed, saved riffs, MIDI-Learn, flashing 4-pedal HUD) appears right beneath the video!
+
+---
+
 ## Features
 
 - **Hands-Free Transport & Practice Controls**: Play/Pause, Rewind/Forward (`2s`, `3s`, `5s`, `10s`, `15s`), Restart (`0:00` or Loop A with optional Pre-roll), and Speed cycling (`50%`, `75%`, `85%`, `100%`, safely snapped to YouTube's available playback rates).

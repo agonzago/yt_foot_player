@@ -11,3 +11,6 @@ tmp/
 
 # Local agent tooling (not part of the app)
 skills/
+
+# Packaged extension zip
+dist/

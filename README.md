@@ -14,9 +14,10 @@ A lightweight, zero-build practice player for controlling YouTube videos hands-f
 
 Many official/VEVO YouTube videos block external embedding (Error 101/150). Use the included **Chrome / Edge / Brave Extension** (`extension/`) to control **100% of videos directly on `youtube.com`** with your USB MIDI, Bluetooth MIDI, or Bluetooth HID foot pedal:
 
-1. Download **`yt-foot-player-extension.zip`** from the [Latest Release](https://github.com/agonzago/yt_foot_player/releases/latest) (or use the `extension/` folder in this repo) and unzip it.
-2. Open `chrome://extensions` (or `brave://extensions` / `edge://extensions`) and enable **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select the unzipped folder.
+1. Download **`yt-foot-player-extension.zip`** from the [Latest Release](https://github.com/agonzago/yt_foot_player/releases/latest) (or copy the `extension/` folder from this repo) and unzip it into a **permanent folder on your local drive** (for example `Documents/yt-foot-player-extension` or `~/.local/share/yt-foot-player-extension`).
+   > **Important:** Do **not** load the extension from a network/NAS share, temporary folder, or a `Downloads` folder you might clean up. If the folder is temporarily unreachable when Chrome starts (for example before a NAS mounts), Chrome will remove the unpacked extension.
+2. Open `chrome://extensions` (or `brave://extensions` / `edge://extensions`) and enable **Developer mode** (top-right toggle — leave it ON so unpacked extensions stay active).
+3. Click **Load unpacked** and select that local unzipped folder.
 4. Open any video on **https://www.youtube.com** (refresh once if a tab was already open) — the **YT Foot Player** practice bar appears right beneath the video!
 
 ---
@@ -121,6 +122,7 @@ Works reliably with zero keyboard-focus conflicts.
 
 ## Troubleshooting
 
+- **Extension disappears after rebooting or restarting Chrome**: Make sure the unzipped extension folder is stored on your **local internal drive** (not on a NAS/network share, USB drive, or a cleaned-up `Downloads` folder) and that **Developer mode** remains turned ON in `chrome://extensions`.
 - **YouTube Error 101 / 150 (Video cannot be embedded)**: Install the **[Chrome / Edge / Brave Extension](https://github.com/agonzago/yt_foot_player/releases/latest)** — it runs directly on `youtube.com` so 100% of videos work with no embed restrictions.
 - **Pedal fires twice per tap (double-triggering)**:
   - Open **Pedal Setup → Live MIDI Monitor** and tap a switch once.

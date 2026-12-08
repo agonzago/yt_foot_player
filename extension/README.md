@@ -8,13 +8,14 @@ Because this runs directly inside `youtube.com`, **100% of YouTube videos work**
 
 ## 1. Install in 30 Seconds (Windows, macOS & Linux)
 
-1. Unzip **`yt-foot-player-extension.zip`** (or locate the `extension/` folder).
+1. Unzip **`yt-foot-player-extension.zip`** into a **permanent folder on your local drive** (for example `Documents/yt-foot-player-extension` on Windows/macOS, or `~/.local/share/yt-foot-player-extension` on Linux).
+   > **Important:** Do **not** load the extension from a network/NAS drive, temporary folder, or a `Downloads` folder you might delete later. If the folder is unreachable when Chrome starts, Chrome will automatically remove the unpacked extension.
 2. Open your browser's Extensions page:
    - **Chrome**: `chrome://extensions`
    - **Brave**: `brave://extensions`
    - **Edge**: `edge://extensions`
-3. Turn **Developer mode** ON (top-right toggle).
-4. Click **Load unpacked** and select the unzipped folder.
+3. Turn **Developer mode** ON (top-right toggle — keep it ON so the extension stays active).
+4. Click **Load unpacked** and select that permanent local folder.
 5. Open any video on **https://www.youtube.com** (refresh once if a YouTube tab was already open) — the **YT Foot Player** practice bar appears right underneath the video!
 
 ---

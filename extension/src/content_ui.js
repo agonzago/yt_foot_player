@@ -8,6 +8,13 @@ import { formatTime, LOOP_STATES, getRecentVideos } from './state.js';
 import { formatMidiBinding, formatMidiMessage } from './midi.js';
 import { formatKeyBinding } from './keyboard.js';
 import { getYouTubeThumbnailUrl } from './youtube.js';
+import {
+  clampBpm,
+  computeEffectiveBpm,
+  getBeatInfo,
+  MIN_COUNT_IN_BPM,
+  MAX_COUNT_IN_BPM,
+} from './count_in.js';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -47,7 +54,7 @@ const DOCK_TEMPLATE = `
     <div id="dock-body">
       <!-- Status, Speed & Loop Strip -->
       <div class="status-row">
-        <button id="play-badge" type="button" class="play-badge" title="Play / Pause">
+        <button id="play-badge" type="button" class="play-badge" title="Play / Pause (or Cancel Count-In)">
           <span id="play-icon">▶</span>
           <span id="play-label">PAUSED</span>
         </button>
@@ -111,6 +118,54 @@ const DOCK_TEMPLATE = `
             <span>Pre-roll</span>
           </label>
         </div>
+      </div>
+
+      <!-- Count-In Click Strip -->
+      <div id="countin-bar" class="countin-bar" style="margin-top: 8px;">
+        <button id="btn-countin-toggle" type="button" class="btn-countin-toggle" aria-pressed="false" title="Play an audible metronome count-in click before playback starts">
+          <span class="countin-led" aria-hidden="true"></span>
+          <span id="countin-toggle-text">Count-in: OFF</span>
+        </button>
+
+        <div class="countin-controls">
+          <select id="countin-beats-select" class="select-input" aria-label="Count-in beats">
+            <option value="2">2 beats</option>
+            <option value="3">3 beats (3/4)</option>
+            <option value="4" selected>4 beats (1 bar)</option>
+            <option value="6">6 beats (2×3/4)</option>
+            <option value="8">8 beats (2 bars)</option>
+          </select>
+
+          <div class="bpm-group" title="Base tempo at 100% playback speed (saved per video)">
+            <button id="btn-bpm-dec" type="button" class="btn btn-sm" aria-label="Decrease BPM">−</button>
+            <input id="input-bpm" type="number" min="${MIN_COUNT_IN_BPM}" max="${MAX_COUNT_IN_BPM}" step="1" value="100" class="text-input bpm-input" aria-label="Count-in BPM">
+            <button id="btn-bpm-inc" type="button" class="btn btn-sm" aria-label="Increase BPM">+</button>
+            <span class="bpm-unit">BPM</span>
+          </div>
+
+          <button id="btn-tap-tempo" type="button" class="btn btn-sm btn-tap" title="Tap along with the video to set the count-in tempo">Tap</button>
+
+          <span id="eff-bpm-pill" class="eff-bpm-pill" hidden></span>
+
+          <label class="checkbox-pill" title="Automatically scale count-in BPM when practicing at slower playback speeds">
+            <input id="toggle-countin-speed" type="checkbox" checked>
+            <span>Match speed</span>
+          </label>
+
+          <label class="checkbox-pill" title="Pause at Loop A and play a count-in before each A–B loop repetition">
+            <input id="toggle-countin-loop" type="checkbox">
+            <span>On loop</span>
+          </label>
+
+          <label class="countin-vol-wrap" title="Count-in click volume">
+            <span aria-hidden="true">🔊</span>
+            <input id="input-countin-vol" type="range" min="0" max="100" step="5" value="75" class="countin-vol-slider" aria-label="Count-in click volume">
+          </label>
+
+          <button id="btn-test-click" type="button" class="btn btn-sm btn-ghost" title="Play a test click sound">♪ Test</button>
+        </div>
+
+        <div id="countin-dots-mini" class="countin-dots-mini" aria-hidden="true"></div>
       </div>
 
       <!-- Flashing 4-Switch Pedal HUD -->
@@ -217,6 +272,17 @@ const DOCK_TEMPLATE = `
       </div>
     </div>
   </div>
+
+  <!-- Big Across-the-Room Visual Count-In Overlay -->
+  <div id="countin-overlay" class="countin-overlay" hidden>
+    <div id="countin-overlay-card" class="countin-overlay-card">
+      <div id="countin-overlay-label" class="countin-overlay-label">COUNT-IN</div>
+      <div id="countin-overlay-num" class="countin-overlay-num">1</div>
+      <div id="countin-overlay-dots" class="countin-overlay-dots"></div>
+      <div id="countin-overlay-sub" class="countin-overlay-sub">100 BPM</div>
+    </div>
+  </div>
+
   <div id="toast-slot" class="toast-slot"></div>
 `;
 
@@ -235,8 +301,11 @@ export class ExtensionUI {
     this.dragStartRatio = 0;
     this.dragCurrentRatio = 0;
     this.flashTimers = new Map();
+    this.activeCountInBeat = null;
+    this._tapFlashTimer = null;
     this._lastSwitchKey = '';
     this._lastRiffsKey = '';
+    this._lastMiniDotsCount = 0;
 
     this._createHost();
     this._bindEvents();
@@ -302,6 +371,28 @@ export class ExtensionUI {
       btnQuickSaveRiff: q('btn-quick-save-riff'),
       toggleRestartA: q('toggle-restart-a'),
       togglePreroll: q('toggle-preroll'),
+
+      countinBar: q('countin-bar'),
+      btnCountinToggle: q('btn-countin-toggle'),
+      countinToggleText: q('countin-toggle-text'),
+      countinBeatsSelect: q('countin-beats-select'),
+      btnBpmDec: q('btn-bpm-dec'),
+      inputBpm: q('input-bpm'),
+      btnBpmInc: q('btn-bpm-inc'),
+      btnTapTempo: q('btn-tap-tempo'),
+      effBpmPill: q('eff-bpm-pill'),
+      toggleCountinSpeed: q('toggle-countin-speed'),
+      toggleCountinLoop: q('toggle-countin-loop'),
+      inputCountinVol: q('input-countin-vol'),
+      btnTestClick: q('btn-test-click'),
+      countinDotsMini: q('countin-dots-mini'),
+
+      countinOverlay: q('countin-overlay'),
+      countinOverlayCard: q('countin-overlay-card'),
+      countinOverlayLabel: q('countin-overlay-label'),
+      countinOverlayNum: q('countin-overlay-num'),
+      countinOverlayDots: q('countin-overlay-dots'),
+      countinOverlaySub: q('countin-overlay-sub'),
 
       pedalHud: q('pedal-hud'),
       panelPedal: q('panel-pedal'),
@@ -421,6 +512,103 @@ export class ExtensionUI {
     );
   }
 
+  flashTapTempo() {
+    const btn = this.el.btnTapTempo;
+    if (!btn) return;
+    btn.classList.remove('is-tapped');
+    void btn.offsetWidth;
+    btn.classList.add('is-tapped');
+    if (this._tapFlashTimer) clearTimeout(this._tapFlashTimer);
+    this._tapFlashTimer = setTimeout(() => {
+      btn.classList.remove('is-tapped');
+      this._tapFlashTimer = null;
+    }, 180);
+  }
+
+  _ensureMiniDots(totalBeats) {
+    if (this._lastMiniDotsCount === totalBeats) return;
+    this._lastMiniDotsCount = totalBeats;
+    const dots = [];
+    for (let i = 0; i < totalBeats; i += 1) {
+      const info = getBeatInfo(i, totalBeats);
+      const barGap = info.totalBars > 1 && info.bar > 1 && info.beatInBar === 1 ? ' is-bar-gap' : '';
+      const accent = info.accented ? ' is-accent' : '';
+      dots.push(`<span class="beat-dot-mini${barGap}${accent}" data-beat-idx="${i}"></span>`);
+    }
+    this.el.countinDotsMini.innerHTML = dots.join('');
+  }
+
+  renderCountInBeat(beatInfo, videoRect = null) {
+    this.activeCountInBeat = beatInfo;
+    const { el } = this;
+
+    // Position overlay centered over YouTube's <video> if visible in viewport
+    if (
+      videoRect &&
+      videoRect.width > 120 &&
+      videoRect.height > 80 &&
+      videoRect.bottom > 40 &&
+      videoRect.top < window.innerHeight - 40
+    ) {
+      const cx = Math.max(120, Math.min(window.innerWidth - 120, videoRect.left + videoRect.width / 2));
+      const cy = Math.max(90, Math.min(window.innerHeight - 90, videoRect.top + videoRect.height / 2));
+      el.countinOverlay.style.left = `${Math.round(cx)}px`;
+      el.countinOverlay.style.top = `${Math.round(cy)}px`;
+    } else {
+      el.countinOverlay.style.left = '50%';
+      el.countinOverlay.style.top = '38%';
+    }
+
+    el.countinOverlay.hidden = false;
+    el.countinOverlayCard.classList.toggle('is-accent', Boolean(beatInfo.accented));
+    el.countinOverlayLabel.textContent =
+      beatInfo.totalBars > 1
+        ? `COUNT-IN · BAR ${beatInfo.bar} / ${beatInfo.totalBars}`
+        : 'COUNT-IN';
+    el.countinOverlayNum.textContent = String(beatInfo.beatInBar);
+
+    const effRounded = Math.round(beatInfo.effectiveBpm * 10) / 10;
+    el.countinOverlaySub.textContent = `${effRounded} BPM`;
+
+    const dotsHtml = [];
+    for (let i = 0; i < beatInfo.totalBeats; i += 1) {
+      const info = getBeatInfo(i, beatInfo.totalBeats);
+      const classes = ['beat-dot-lg'];
+      if (info.totalBars > 1 && info.bar > 1 && info.beatInBar === 1) classes.push('is-bar-gap');
+      if (info.accented) classes.push('is-accent');
+      if (i < beatInfo.index) classes.push('is-past');
+      if (i === beatInfo.index) classes.push('is-current');
+      dotsHtml.push(`<span class="${classes.join(' ')}"></span>`);
+    }
+    el.countinOverlayDots.innerHTML = dotsHtml.join('');
+
+    // Highlight mini dots in the dock bar
+    el.countinBar.classList.add('is-active');
+    this._ensureMiniDots(beatInfo.totalBeats);
+    el.countinDotsMini.querySelectorAll('.beat-dot-mini').forEach((dot) => {
+      const idx = Number(dot.dataset.beatIdx);
+      dot.classList.toggle('is-lit', idx === beatInfo.index);
+    });
+
+    // Update play badge immediately
+    el.playBadge.classList.remove('play-badge--playing', 'play-badge--paused');
+    el.playBadge.classList.add('play-badge--countin');
+    el.playIcon.textContent = '●';
+    el.playLabel.textContent = `COUNT ${beatInfo.beatNumber}/${beatInfo.totalBeats}`;
+  }
+
+  clearCountInVisual(state = null) {
+    this.activeCountInBeat = null;
+    this.el.countinOverlay.hidden = true;
+    this.el.countinBar.classList.remove('is-active');
+    this.el.countinDotsMini.querySelectorAll('.beat-dot-mini').forEach((dot) => {
+      dot.classList.remove('is-lit');
+    });
+    if (state) {
+      this.renderTick(state);
+    }
+  }
+
   showToast(message) {
     if (!message) return;
     const node = document.createElement('div');
@@ -432,6 +620,18 @@ export class ExtensionUI {
 
   _bindEvents() {
     const { el, callbacks } = this;
+
+    // Prevent YouTube's global keydown shortcuts (numbers 0-9, j/k/l, space, etc.)
+    // from firing when typing inside inputs inside our Shadow DOM.
+    const stopKeyLeak = (e) => {
+      const tag = (e.target?.tagName || '').toUpperCase();
+      if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && e.key !== 'Escape') {
+        e.stopPropagation();
+      }
+    };
+    this.shadow.addEventListener('keydown', stopKeyLeak);
+    this.shadow.addEventListener('keyup', stopKeyLeak);
+    this.shadow.addEventListener('keypress', stopKeyLeak);
 
     el.midiPill.addEventListener('click', () => this.togglePanel('pedal'));
     el.btnPanelPedal.addEventListener('click', () => this.togglePanel('pedal'));
@@ -475,6 +675,34 @@ export class ExtensionUI {
     el.togglePreroll.addEventListener('change', () => {
       callbacks.onUpdateSettings?.({ preRollEnabled: el.togglePreroll.checked });
     });
+
+    // Count-In controls
+    el.btnCountinToggle.addEventListener('click', () => {
+      callbacks.onToggleCountIn?.();
+    });
+    el.countinBeatsSelect.addEventListener('change', () => {
+      callbacks.onUpdateSettings?.({ countInBeats: Number(el.countinBeatsSelect.value) });
+    });
+    const commitBpm = (raw) => {
+      const val = clampBpm(raw);
+      el.inputBpm.value = String(val);
+      callbacks.onSetCountInBpm?.(val);
+    };
+    el.inputBpm.addEventListener('change', () => commitBpm(el.inputBpm.value));
+    el.btnBpmDec.addEventListener('click', () => commitBpm(Number(el.inputBpm.value) - 5));
+    el.btnBpmInc.addEventListener('click', () => commitBpm(Number(el.inputBpm.value) + 5));
+    el.btnTapTempo.addEventListener('click', () => callbacks.onTapTempo?.());
+    el.toggleCountinSpeed.addEventListener('change', () => {
+      callbacks.onUpdateSettings?.({ countInScaleSpeed: el.toggleCountinSpeed.checked });
+    });
+    el.toggleCountinLoop.addEventListener('change', () => {
+      callbacks.onUpdateSettings?.({ countInOnLoop: el.toggleCountinLoop.checked });
+    });
+    el.inputCountinVol.addEventListener('input', () => {
+      const vol = Math.max(0, Math.min(1, Number(el.inputCountinVol.value) / 100));
+      callbacks.onUpdateSettings?.({ countInVolume: vol });
+    });
+    el.btnTestClick.addEventListener('click', () => callbacks.onTestClick?.());
 
     el.speedGroup.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-speed]');
@@ -545,6 +773,8 @@ export class ExtensionUI {
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.selectLoopMode) {
         this.setSelectLoopMode(false);
+      } else if (e.key === 'Escape' && this.activeCountInBeat) {
+        callbacks.onCancelCountIn?.();
       }
     });
 
@@ -693,8 +923,12 @@ export class ExtensionUI {
     const { el } = this;
     const { playback, loop, settings, video } = state;
 
-    el.playBadge.classList.remove('play-badge--playing', 'play-badge--paused');
-    if (playback.isPlaying) {
+    el.playBadge.classList.remove('play-badge--playing', 'play-badge--paused', 'play-badge--countin');
+    if (this.activeCountInBeat) {
+      el.playBadge.classList.add('play-badge--countin');
+      el.playIcon.textContent = '●';
+      el.playLabel.textContent = `COUNT ${this.activeCountInBeat.beatNumber}/${this.activeCountInBeat.totalBeats}`;
+    } else if (playback.isPlaying) {
       el.playBadge.classList.add('play-badge--playing');
       el.playIcon.textContent = '❚❚';
       el.playLabel.textContent = 'PLAYING';
@@ -710,6 +944,21 @@ export class ExtensionUI {
     el.speedGroup.querySelectorAll('[data-speed]').forEach((btn) => {
       btn.classList.toggle('is-active', Math.abs(Number(btn.dataset.speed) - playback.speed) < 0.01);
     });
+
+    // Effective BPM pill when speed-scaling changes the click tempo
+    const showScaled =
+      Boolean(settings.countInScaleSpeed) &&
+      Math.abs((playback.speed || 1) - 1) > 0.01;
+    if (showScaled) {
+      const eff = computeEffectiveBpm(settings.countInBpm, playback.speed, true);
+      const effLabel = `→ ${Math.round(eff)} BPM @ ${Math.round((playback.speed || 1) * 100)}%`;
+      el.effBpmPill.hidden = false;
+      if (el.effBpmPill.textContent !== effLabel) {
+        el.effBpmPill.textContent = effLabel;
+      }
+    } else {
+      el.effBpmPill.hidden = true;
+    }
 
     el.loopReadout.classList.remove('loop-readout--a-set', 'loop-readout--looping');
     el.btnLoopStep.classList.remove('is-aset', 'is-looping');
@@ -789,6 +1038,22 @@ export class ExtensionUI {
     if (this.shadow.activeElement !== el.midiDebounce) {
       el.midiDebounce.value = String(settings.midiDebounceMs);
     }
+
+    // Count-In controls sync
+    const ciEnabled = Boolean(settings.countInEnabled);
+    el.countinBar.classList.toggle('is-enabled', ciEnabled);
+    el.btnCountinToggle.setAttribute('aria-pressed', String(ciEnabled));
+    el.countinToggleText.textContent = ciEnabled ? 'Count-in: ON' : 'Count-in: OFF';
+    el.countinBeatsSelect.value = String(settings.countInBeats ?? 4);
+    if (this.shadow.activeElement !== el.inputBpm) {
+      el.inputBpm.value = String(settings.countInBpm ?? 100);
+    }
+    el.toggleCountinSpeed.checked = Boolean(settings.countInScaleSpeed);
+    el.toggleCountinLoop.checked = Boolean(settings.countInOnLoop);
+    if (this.shadow.activeElement !== el.inputCountinVol) {
+      el.inputCountinVol.value = String(Math.round((settings.countInVolume ?? 0.75) * 100));
+    }
+    this._ensureMiniDots(settings.countInBeats ?? 4);
 
     // Speed pills
     const cycleKey = settings.speedCycle.join(',');
@@ -893,12 +1158,13 @@ export class ExtensionUI {
                 const isCur = v.id === state.video.id ? ' is-active' : '';
                 const count = Array.isArray(v.bookmarks) ? v.bookmarks.length : 0;
                 const thumb = getYouTubeThumbnailUrl(v.id);
+                const bpmMeta = typeof v.lastBpm === 'number' ? ` · ${v.lastBpm} BPM` : '';
                 return `
                   <div class="list-item${isCur}">
                     <img class="thumb-sm" src="${escapeHtml(thumb)}" alt="" loading="lazy" data-open-video="${escapeHtml(v.id)}">
                     <div class="list-item-main" data-open-video="${escapeHtml(v.id)}">
                       <div class="list-item-title">${escapeHtml(v.title || v.id)}</div>
-                      <div class="list-item-meta">${Math.round((v.lastSpeed || 1) * 100)}% · ${count} riff${count === 1 ? '' : 's'}</div>
+                      <div class="list-item-meta">${Math.round((v.lastSpeed || 1) * 100)}%${escapeHtml(bpmMeta)} · ${count} riff${count === 1 ? '' : 's'}</div>
                     </div>
                     <button type="button" class="btn btn-danger btn-sm" data-delete-video="${escapeHtml(v.id)}">✕</button>
                   </div>

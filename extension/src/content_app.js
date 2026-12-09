@@ -23,6 +23,11 @@ import {
   validateImportData,
   downloadJsonFile,
 } from './ext_storage.js';
+import {
+  CountInEngine,
+  createTapTempoCalculator,
+  tappedToBaseBpm,
+} from './count_in.js';
 import { ExtensionUI } from './content_ui.js';
 
 const NATIVE_RATES = [0.25, 0.5, 0.75, 0.85, 1.0, 1.25, 1.5, 2.0];
@@ -67,11 +72,20 @@ async function initExtensionApp() {
   });
 
   const debouncer = createMidiDebouncer(store.getState().settings.midiDebounceMs);
+  const countIn = new CountInEngine();
+  const tapTempo = createTapTempoCalculator();
   let lastLoopSeekAt = 0;
   let lastMidiLabel = 'MIDI Ready';
   let activeUrlVideoId = null;
   let pendingSpeed = null;
   let saveDebounceTimer = null;
+
+  // Unlock Web Audio API on first user gesture so MIDI-triggered count-in clicks always sound
+  const unlockAudioOnce = () => {
+    countIn.unlock();
+  };
+  window.addEventListener('pointerdown', unlockAudioOnce, { capture: true, passive: true, once: true });
+  window.addEventListener('keydown', unlockAudioOnce, { capture: true, passive: true, once: true });
 
   function scheduleSave(state) {
     if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
@@ -80,34 +94,134 @@ async function initExtensionApp() {
     }, 150);
   }
 
+  function startCountInAndPlay(video) {
+    if (!video || isAdPlaying()) return false;
+    const state = store.getState();
+    const { settings, playback } = state;
+
+    video.pause();
+
+    const playbackSpeed =
+      Number.isFinite(video.playbackRate) && video.playbackRate > 0
+        ? video.playbackRate
+        : playback.speed || 1.0;
+
+    countIn.start({
+      beats: settings.countInBeats,
+      bpm: settings.countInBpm,
+      playbackSpeed,
+      scaleWithSpeed: settings.countInScaleSpeed,
+      volume: settings.countInVolume,
+      onBeat: (beatInfo) => {
+        const curVideo = getYouTubeVideoElement();
+        const rect = curVideo ? curVideo.getBoundingClientRect() : null;
+        ui.renderCountInBeat(beatInfo, rect);
+      },
+      onComplete: () => {
+        ui.clearCountInVisual(store.getState());
+        const curVideo = getYouTubeVideoElement();
+        if (curVideo && !isAdPlaying()) {
+          curVideo.play().catch(() => {});
+        }
+      },
+      onCancel: () => {
+        ui.clearCountInVisual(store.getState());
+      },
+    });
+    return true;
+  }
+
+  function handleTapTempo() {
+    ui.flashTapTempo();
+    const tapped = tapTempo.tap(Date.now());
+    if (tapped === null) {
+      ui.showToast('Tap again to set BPM…');
+      return;
+    }
+
+    const state = store.getState();
+    const video = getYouTubeVideoElement();
+    const speed =
+      (video && Number.isFinite(video.playbackRate) && video.playbackRate > 0
+        ? video.playbackRate
+        : state.playback.speed) || 1.0;
+    const scaleWithSpeed = Boolean(state.settings.countInScaleSpeed);
+    const baseBpm = tappedToBaseBpm(tapped, speed, scaleWithSpeed);
+
+    dispatchAction('SET_COUNT_IN_BPM', { bpm: baseBpm });
+
+    if (scaleWithSpeed && Math.abs(speed - 1) > 0.01) {
+      ui.showToast(`Tempo: ${baseBpm} BPM (${tapped} BPM @ ${Math.round(speed * 100)}%)`);
+    } else {
+      ui.showToast(`Tempo: ${baseBpm} BPM`);
+    }
+  }
+
   function applyEffects(effects) {
     const video = getYouTubeVideoElement();
+    const state = store.getState();
+
     for (const effect of effects) {
       switch (effect.type) {
         case 'TOGGLE_PLAY':
+          if (countIn.isActive()) {
+            countIn.cancel();
+            ui.showToast('Count-in cancelled');
+            break;
+          }
           if (video) {
             if (video.paused) {
-              video.play().catch(() => {});
+              if (state.settings.countInEnabled && !isAdPlaying()) {
+                startCountInAndPlay(video);
+              } else {
+                video.play().catch(() => {});
+              }
             } else {
               video.pause();
             }
           }
           break;
-        case 'SEEK':
+
+        case 'SEEK': {
+          const wasRunning = Boolean((video && !video.paused) || countIn.isActive());
+          if (countIn.isActive()) {
+            countIn.cancel();
+          }
           if (video && Number.isFinite(effect.time)) {
             const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : Infinity;
             video.currentTime = Math.max(0, Math.min(effect.time, dur));
+
+            const shouldCountInOnSeek =
+              wasRunning &&
+              state.settings.countInEnabled &&
+              !isAdPlaying() &&
+              (effect.reason === 'restart' ||
+                effect.reason === 'jump_to_a' ||
+                ((effect.reason === 'loop_start' || effect.reason === 'bookmark') &&
+                  state.settings.countInOnLoop));
+
+            if (shouldCountInOnSeek) {
+              startCountInAndPlay(video);
+            }
           }
           break;
+        }
+
         case 'SET_SPEED':
           if (video && Number.isFinite(effect.rate) && effect.rate > 0) {
             video.playbackRate = effect.rate;
           }
           pendingSpeed = effect.rate;
           break;
+
+        case 'TAP_TEMPO':
+          handleTapTempo();
+          break;
+
         case 'TOAST':
           ui.showToast(effect.message);
           break;
+
         default:
           break;
       }
@@ -182,7 +296,31 @@ async function initExtensionApp() {
       if (sw) triggerSwitch(sw);
     },
     onSetSpeed: (rate) => dispatchAction('SPEED_SET', { rate }),
+    onToggleCountIn: () => {
+      countIn.unlock();
+      if (countIn.isActive()) {
+        countIn.cancel();
+      }
+      dispatchAction('TOGGLE_COUNT_IN');
+    },
+    onSetCountInBpm: (bpm) => {
+      dispatchAction('SET_COUNT_IN_BPM', { bpm });
+    },
+    onTapTempo: () => {
+      countIn.unlock();
+      handleTapTempo();
+    },
+    onTestClick: () => {
+      countIn.unlock();
+      countIn.playClick(true, store.getState().settings.countInVolume);
+    },
+    onCancelCountIn: () => {
+      if (countIn.cancel()) {
+        ui.showToast('Count-in cancelled');
+      }
+    },
     onSeekRatio: (ratio) => {
+      if (countIn.isActive()) countIn.cancel();
       const video = getYouTubeVideoElement();
       if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return;
       const t = ratio * video.duration;
@@ -287,6 +425,7 @@ async function initExtensionApp() {
           return;
         }
         cancelAllLearn();
+        countIn.cancel();
         store.dispatch({ type: 'HYDRATE', payload: validated.data });
         store.dispatch({ type: 'UPDATE_PLAYBACK', payload: { availableRates: NATIVE_RATES } });
         saveExtStorage(store.getState());
@@ -314,6 +453,8 @@ async function initExtensionApp() {
     const vid = parseYouTubeId(window.location.href);
     if (!vid) {
       activeUrlVideoId = null;
+      countIn.cancel();
+      tapTempo.reset();
       ui.unmount();
       return;
     }
@@ -322,6 +463,8 @@ async function initExtensionApp() {
 
     if (vid !== activeUrlVideoId || force) {
       activeUrlVideoId = vid;
+      countIn.cancel();
+      tapTempo.reset();
       const title = getPageVideoTitle(vid);
       const result = store.dispatch({
         type: 'LOAD_VIDEO',
@@ -366,7 +509,10 @@ async function initExtensionApp() {
     }
 
     const video = getYouTubeVideoElement();
-    if (!video || isAdPlaying()) return;
+    if (!video || isAdPlaying()) {
+      if (countIn.isActive()) countIn.cancel();
+      return;
+    }
 
     if (pendingSpeed !== null && Math.abs(video.playbackRate - pendingSpeed) > 0.01) {
       video.playbackRate = pendingSpeed;
@@ -377,8 +523,14 @@ async function initExtensionApp() {
     const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
     const isPlaying = !video.paused && !video.ended;
 
-    const { loop } = store.getState();
+    // If user manually starts YouTube playback while a count-in is running, cancel the count-in
+    if (countIn.isActive() && isPlaying) {
+      countIn.cancel();
+    }
+
+    const { loop, settings } = store.getState();
     if (
+      !countIn.isActive() &&
       isPlaying &&
       loop.state === LOOP_STATES.LOOPING &&
       typeof loop.a === 'number' &&
@@ -389,6 +541,9 @@ async function initExtensionApp() {
       if (currentTime >= loop.b - 0.03 && now - lastLoopSeekAt >= 180) {
         lastLoopSeekAt = now;
         video.currentTime = loop.a;
+        if (settings.countInEnabled && settings.countInOnLoop) {
+          startCountInAndPlay(video);
+        }
       }
     }
 
@@ -447,7 +602,7 @@ async function initExtensionApp() {
   midi.connect();
   syncCurrentVideoFromUrl(true);
 
-  window.__ytFootPlayerExt = { store, midi, keyboard, ui };
+  window.__ytFootPlayerExt = { store, midi, keyboard, countIn, ui };
 }
 
 initExtensionApp();

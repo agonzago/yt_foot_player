@@ -9,6 +9,14 @@ import {
   applyHardwarePreset,
 } from './presets.js';
 import { snapSpeedToAvailable } from './youtube.js';
+import {
+  DEFAULT_COUNT_IN_BPM,
+  DEFAULT_COUNT_IN_BEATS,
+  DEFAULT_COUNT_IN_VOLUME,
+  clampBpm,
+  clampCountInBeats,
+  clampVolume,
+} from './count_in.js';
 
 export const LOOP_STATES = Object.freeze({
   IDLE: 'IDLE',
@@ -60,6 +68,12 @@ export function createDefaultSettings() {
     restartToLoopA: true,
     preRollEnabled: false,
     preRollSeconds: 1.5,
+    countInEnabled: false,
+    countInBeats: DEFAULT_COUNT_IN_BEATS,
+    countInBpm: DEFAULT_COUNT_IN_BPM,
+    countInScaleSpeed: true,
+    countInOnLoop: false,
+    countInVolume: DEFAULT_COUNT_IN_VOLUME,
     speedCycle: [...DEFAULT_SPEED_CYCLE],
     layoutPreset: 'transport',
     inputMode: 'both', // 'both' | 'midi' | 'keyboard'
@@ -100,7 +114,7 @@ export function createInitialState(overrides = {}) {
       ? overrides.switches.map((s) => ({ ...s }))
       : createDefaultSwitches(settings.layoutPreset),
     library: {
-      // keyed by videoId: { id, title, lastSpeed, updatedAt, bookmarks: [{ id, label, a, b, speed }] }
+      // keyed by videoId: { id, title, lastSpeed, lastBpm, updatedAt, bookmarks: [{ id, label, a, b, speed }] }
       ...(overrides.library || {}),
     },
   };
@@ -151,7 +165,7 @@ function makeBookmarkId(now = Date.now()) {
 
 /**
  * Pure reducer: (state, action) => { state, effects }
- * Effects describe side effects for the player/UI (SEEK, TOGGLE_PLAY, SET_SPEED, LOAD_VIDEO, TOAST).
+ * Effects describe side effects for the player/UI (SEEK, TOGGLE_PLAY, SET_SPEED, LOAD_VIDEO, TAP_TEMPO, TOAST).
  */
 export function reduceState(state, action) {
   const effects = [];
@@ -172,7 +186,7 @@ export function reduceState(state, action) {
     case 'REWIND': {
       const step = Number.isFinite(payload.step) ? payload.step : state.settings.stepSeconds;
       const target = roundTime(Math.max(0, state.playback.currentTime - step));
-      effects.push({ type: 'SEEK', time: target });
+      effects.push({ type: 'SEEK', time: target, reason: 'rewind' });
       return {
         state: {
           ...state,
@@ -185,7 +199,7 @@ export function reduceState(state, action) {
     case 'FORWARD': {
       const step = Number.isFinite(payload.step) ? payload.step : state.settings.stepSeconds;
       const target = roundTime(clamp(state.playback.currentTime + step, 0, maxTime));
-      effects.push({ type: 'SEEK', time: target });
+      effects.push({ type: 'SEEK', time: target, reason: 'forward' });
       return {
         state: {
           ...state,
@@ -203,7 +217,7 @@ export function reduceState(state, action) {
       const target = shouldJumpToA
         ? getPreRollTarget(state.loop.a, state.settings)
         : 0;
-      effects.push({ type: 'SEEK', time: target });
+      effects.push({ type: 'SEEK', time: target, reason: 'restart' });
       return {
         state: {
           ...state,
@@ -219,7 +233,7 @@ export function reduceState(state, action) {
         return { state, effects };
       }
       const target = getPreRollTarget(state.loop.a, state.settings);
-      effects.push({ type: 'SEEK', time: target });
+      effects.push({ type: 'SEEK', time: target, reason: 'jump_to_a' });
       return {
         state: {
           ...state,
@@ -227,6 +241,62 @@ export function reduceState(state, action) {
         },
         effects,
       };
+    }
+
+    case 'TOGGLE_COUNT_IN': {
+      const nextEnabled =
+        typeof payload.enabled === 'boolean'
+          ? payload.enabled
+          : !state.settings.countInEnabled;
+      const nextSettings = {
+        ...state.settings,
+        countInEnabled: nextEnabled,
+      };
+      effects.push({
+        type: 'TOAST',
+        message: nextEnabled
+          ? `Count-in ON (${nextSettings.countInBeats} beats · ${nextSettings.countInBpm} BPM)`
+          : 'Count-in OFF',
+      });
+      return {
+        state: {
+          ...state,
+          settings: nextSettings,
+        },
+        effects,
+      };
+    }
+
+    case 'SET_COUNT_IN_BPM': {
+      const nextBpm = clampBpm(payload.bpm, state.settings.countInBpm);
+      const nextLibrary = { ...state.library };
+      if (state.video.id) {
+        const entry = ensureLibraryEntry(
+          nextLibrary,
+          state.video.id,
+          state.video.title,
+          state.playback.speed,
+        );
+        entry.lastBpm = nextBpm;
+        entry.updatedAt = Date.now();
+        nextLibrary[state.video.id] = entry;
+      }
+      return {
+        state: {
+          ...state,
+          settings: {
+            ...state.settings,
+            countInBpm: nextBpm,
+          },
+          library: nextLibrary,
+        },
+        effects,
+      };
+    }
+
+    case 'TAP_TEMPO': {
+      effects.push({ type: 'TAP_TEMPO' });
+      return { state, effects };
     }
 
     case 'LOOP_STEP': {
@@ -266,7 +336,7 @@ export function reduceState(state, action) {
           };
         }
         const b = roundTime(clamp(clampedNow, a + MIN_LOOP_DURATION, maxTime));
-        effects.push({ type: 'SEEK', time: a });
+        effects.push({ type: 'SEEK', time: a, reason: 'loop_start' });
         effects.push({
           type: 'TOAST',
           message: `Looping ${formatTime(a, { decimals: true })} → ${formatTime(b, { decimals: true })}`,
@@ -439,7 +509,7 @@ export function reduceState(state, action) {
       }
       const shouldSeek = payload.seek !== false;
       if (shouldSeek) {
-        effects.push({ type: 'SEEK', time: a });
+        effects.push({ type: 'SEEK', time: a, reason: 'loop_start' });
       }
       if (payload.toast) {
         effects.push({
@@ -615,7 +685,7 @@ export function reduceState(state, action) {
       const nextEffects = [];
       const a = roundTime(clamp(bm.a, 0, maxTime));
       const b = roundTime(clamp(bm.b, a + MIN_LOOP_DURATION, maxTime));
-      nextEffects.push({ type: 'SEEK', time: a });
+      nextEffects.push({ type: 'SEEK', time: a, reason: 'bookmark' });
       let nextSpeed = state.playback.speed;
       if (typeof bm.speed === 'number' && bm.speed > 0 && payload.applySpeed !== false) {
         nextSpeed = snapSpeedToAvailable(bm.speed, state.playback.availableRates);
@@ -671,6 +741,11 @@ export function reduceState(state, action) {
 
       const existing = state.library[videoId];
       const restoredSpeed = existing?.lastSpeed ?? state.playback.speed ?? 1.0;
+      const restoredBpm =
+        typeof existing?.lastBpm === 'number' && Number.isFinite(existing.lastBpm)
+          ? clampBpm(existing.lastBpm)
+          : state.settings.countInBpm;
+
       const nextLibrary = { ...state.library };
       const entry = ensureLibraryEntry(
         nextLibrary,
@@ -710,6 +785,10 @@ export function reduceState(state, action) {
             a: null,
             b: null,
             activeBookmarkId: null,
+          },
+          settings: {
+            ...state.settings,
+            countInBpm: restoredBpm,
           },
           library: nextLibrary,
         },
@@ -807,13 +886,39 @@ export function reduceState(state, action) {
     }
 
     case 'UPDATE_SETTINGS': {
+      const patch = { ...payload };
+      if (patch.countInBpm !== undefined) {
+        patch.countInBpm = clampBpm(patch.countInBpm, state.settings.countInBpm);
+      }
+      if (patch.countInBeats !== undefined) {
+        patch.countInBeats = clampCountInBeats(patch.countInBeats, state.settings.countInBeats);
+      }
+      if (patch.countInVolume !== undefined) {
+        patch.countInVolume = clampVolume(patch.countInVolume, state.settings.countInVolume);
+      }
+
+      let nextLibrary = state.library;
+      if (patch.countInBpm !== undefined && state.video.id) {
+        nextLibrary = { ...state.library };
+        const entry = ensureLibraryEntry(
+          nextLibrary,
+          state.video.id,
+          state.video.title,
+          state.playback.speed,
+        );
+        entry.lastBpm = patch.countInBpm;
+        entry.updatedAt = Date.now();
+        nextLibrary[state.video.id] = entry;
+      }
+
       return {
         state: {
           ...state,
           settings: {
             ...state.settings,
-            ...payload,
+            ...patch,
           },
+          library: nextLibrary,
         },
         effects,
       };
@@ -925,8 +1030,12 @@ export function reduceState(state, action) {
         lastVideoId: payload.lastVideoId,
       });
       if (hydrated.video.id && hydrated.library[hydrated.video.id]) {
-        hydrated.video.title = hydrated.library[hydrated.video.id].title || '';
-        hydrated.playback.speed = hydrated.library[hydrated.video.id].lastSpeed ?? 1.0;
+        const entry = hydrated.library[hydrated.video.id];
+        hydrated.video.title = entry.title || '';
+        hydrated.playback.speed = entry.lastSpeed ?? 1.0;
+        if (typeof entry.lastBpm === 'number' && Number.isFinite(entry.lastBpm)) {
+          hydrated.settings.countInBpm = clampBpm(entry.lastBpm);
+        }
       }
       return { state: hydrated, effects };
     }

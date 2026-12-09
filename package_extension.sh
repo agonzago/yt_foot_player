@@ -12,8 +12,10 @@ python3 - "$SCRIPT_DIR/extension" "$OUT_ZIP" <<'PY'
 import os, sys, zipfile
 
 src_dir, out_zip = sys.argv[1], sys.argv[2]
+SKIP_DIRS = {"skills", ".git", "__pycache__", "node_modules"}
 with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-    for root, _, files in os.walk(src_dir):
+    for root, dirs, files in os.walk(src_dir):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
         for name in sorted(files):
             if name in (".DS_Store", "Thumbs.db") or name.endswith(".log"):
                 continue

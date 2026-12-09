@@ -36,6 +36,7 @@ Use the **Layout** dropdown in the practice bar to switch between presets:
   - **B** = Play / Pause
   - **C** = **A–B Loop** — tap once to set **A**, tap again to set **B** and start looping, tap a third time to clear
   - **D** = Cycle playback speed (`50% → 75% → 85% → 100%`)
+- **Count-In Click (Extension)**: Toggle **`Count-in: ON`** for an audible metronome click (`2`, `3`, `4`, `6`, or `8` beats) with a big visual countdown before playback starts, restarts, or repeats an A–B loop (**`On loop`**). Tap **`Tap`** to match any song's tempo (saved per video) and enable **`Match speed`** to scale the click when practicing slowed down.
 - **Drag-to-Select Loop**: Click **`✂ Select Loop`** (or hold `Shift` and drag across the timeline), then drag the **A** and **B** handles to fine-tune.
 - **Saved Riffs & Recent Videos**: Click **`Riffs & Recent`** (extension) or **`Recent` / `Library`** (web app) to save named loops per track and jump back to recently practiced videos.
 - **Remap Any Pedal**: Open **`Pedal Setup`** and use **MIDI Learn** or **Key Learn**.
@@ -45,6 +46,7 @@ Use the **Layout** dropdown in the practice bar to switch between presets:
 ## Features
 
 - **Hands-Free Transport & Practice Controls**: Play/Pause, Rewind/Forward (`2s`, `3s`, `5s`, `10s`, `15s`), Restart (`0:00` or Loop A with optional Pre-roll), and Speed cycling (`50%`, `75%`, `85%`, `100%`).
+- **Count-In Click & Tap Tempo (Extension)**: Audible Web Audio metronome count-in (`2`, `3`, `4`, `6`, `8` beats) with visual beat countdown, per-video tap-tempo memory, automatic speed scaling, optional loop-repeat count-in, and pedal-mappable Toggle / Tap Tempo actions.
 - **Single-Switch A–B Loop Engine**: One footswitch cycles cleanly through `Set A → Set B & Loop → Clear`, with `±0.25s` nudge buttons, draggable timeline markers, and named Riff Bookmarks per video.
 - **Unified Web MIDI + Keyboard/HID Input**:
   - Supports **Program Change (PC)**, **Control Change (CC)** in both **Toggle (`any-value`)** and **Momentary (`high-only ≥ 64`)** modes, and **Note On**.

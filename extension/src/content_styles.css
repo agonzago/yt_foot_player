@@ -238,6 +238,13 @@
   color: #fbbf24;
 }
 
+.play-badge--countin {
+  background: rgba(6, 182, 212, 0.24);
+  border-color: #22d3ee;
+  color: #67e8f9;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+}
+
 .time-readout {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
@@ -474,6 +481,276 @@
 .checkbox-pill input {
   accent-color: #38bdf8;
   margin: 0;
+}
+
+/* Count-In Click Bar */
+.countin-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid #243048;
+  background: #121825;
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.countin-bar.is-enabled {
+  border-color: rgba(6, 182, 212, 0.45);
+  background: linear-gradient(90deg, rgba(6, 182, 212, 0.1) 0%, #121825 45%);
+}
+
+.countin-bar.is-active {
+  border-color: #22d3ee;
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.24);
+}
+
+.btn-countin-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #304060;
+  background: #0b0f17;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 800;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.btn-countin-toggle:hover {
+  border-color: #4d6590;
+  color: #f8fafc;
+}
+
+.countin-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #475569;
+}
+
+.btn-countin-toggle[aria-pressed="true"] {
+  border-color: #22d3ee;
+  background: rgba(6, 182, 212, 0.22);
+  color: #67e8f9;
+}
+
+.btn-countin-toggle[aria-pressed="true"] .countin-led {
+  background: #22d3ee;
+  box-shadow: 0 0 8px #22d3ee;
+}
+
+.countin-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 140ms ease;
+}
+
+.countin-bar:not(.is-enabled) .countin-controls {
+  opacity: 0.65;
+}
+
+.countin-bar:not(.is-enabled) .countin-controls:hover,
+.countin-bar:not(.is-enabled) .countin-controls:focus-within {
+  opacity: 1;
+}
+
+.bpm-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.bpm-input {
+  width: 56px;
+  text-align: center;
+  font-family: ui-monospace, Menlo, monospace;
+  font-weight: 800;
+  font-size: 12.5px;
+  padding: 4px 5px;
+}
+
+.bpm-unit {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  margin-left: 1px;
+}
+
+.btn-tap {
+  border-color: #36496e;
+  color: #e2e8f0;
+}
+
+.btn-tap.is-tapped {
+  border-color: #22d3ee !important;
+  background: rgba(34, 211, 238, 0.28) !important;
+  color: #ecfeff !important;
+}
+
+.eff-bpm-pill {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+  white-space: nowrap;
+}
+
+.countin-vol-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.countin-vol-slider {
+  width: 58px;
+  accent-color: #22d3ee;
+  cursor: pointer;
+}
+
+.countin-dots-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.beat-dot-mini {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #233049;
+  border: 1px solid #354769;
+  transition: transform 60ms ease, background 60ms ease, box-shadow 60ms ease;
+}
+
+.beat-dot-mini.is-bar-gap {
+  margin-left: 5px;
+}
+
+.beat-dot-mini.is-lit {
+  background: #f59e0b;
+  border-color: #fbbf24;
+  box-shadow: 0 0 8px #f59e0b;
+  transform: scale(1.25);
+}
+
+.beat-dot-mini.is-lit.is-accent {
+  background: #22d3ee;
+  border-color: #67e8f9;
+  box-shadow: 0 0 10px #22d3ee;
+  transform: scale(1.35);
+}
+
+/* Across-the-Room Floating Count-In Overlay */
+.countin-overlay {
+  position: fixed;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2147483646;
+  pointer-events: none;
+}
+
+.countin-overlay-card {
+  min-width: 210px;
+  padding: 16px 28px 18px;
+  border-radius: 18px;
+  background: rgba(9, 13, 22, 0.88);
+  border: 2.5px solid #22d3ee;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), 0 0 32px rgba(34, 211, 238, 0.35);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.countin-overlay-card.is-accent {
+  border-color: #4ade80;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), 0 0 38px rgba(74, 222, 128, 0.45);
+}
+
+.countin-overlay-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.countin-overlay-num {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 82px;
+  line-height: 0.95;
+  font-weight: 900;
+  color: #f8fafc;
+  text-shadow: 0 0 24px rgba(34, 211, 238, 0.55);
+}
+
+.countin-overlay-card.is-accent .countin-overlay-num {
+  color: #86efac;
+  text-shadow: 0 0 28px rgba(74, 222, 128, 0.65);
+}
+
+.countin-overlay-dots {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.beat-dot-lg {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #1e293b;
+  border: 2px solid #475569;
+  transition: transform 70ms ease, background 70ms ease, box-shadow 70ms ease;
+}
+
+.beat-dot-lg.is-bar-gap {
+  margin-left: 10px;
+}
+
+.beat-dot-lg.is-past {
+  background: rgba(56, 189, 248, 0.38);
+  border-color: #38bdf8;
+}
+
+.beat-dot-lg.is-current {
+  background: #fbbf24;
+  border-color: #fde68a;
+  box-shadow: 0 0 14px #f59e0b;
+  transform: scale(1.3);
+}
+
+.beat-dot-lg.is-current.is-accent {
+  background: #4ade80;
+  border-color: #bbf7d0;
+  box-shadow: 0 0 16px #22c55e;
+  transform: scale(1.38);
+}
+
+.countin-overlay-sub {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
 }
 
 /* 4-Switch Pedal HUD */

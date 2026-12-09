@@ -49,6 +49,7 @@ Use the **Layout** dropdown in the practice bar to switch between presets:
   - **D** = Cycle playback speed (`50% → 75% → 85% → 100%`)
 
 ### Handy Extras
+- **Count-In Click**: Toggle **`Count-in: ON`** to get an audible metronome click (`2`, `3`, `4`, `6`, or `8` beats) with a big visual beat countdown before playback starts or restarts. Use **`Tap`** to match any song's tempo (automatically saved per video), **`Match speed`** to scale the click tempo when practicing slowed down (e.g., `75%`), and **`On loop`** if you also want a count-in before each A–B loop repeat. You can also map **Toggle Count-In Click** or **Tap Count-In Tempo** to a footswitch in **Pedal Setup**.
 - **Mouse loop selection**: Click **`✂ Select Loop`** (or hold `Shift` + drag across the timeline bar), then drag the **A** and **B** handles to fine-tune.
 - **Saved riffs & recent videos**: Click **`Riffs & Recent`** to save named loops (`"Intro"`, `"Solo"`) or switch between recently practiced YouTube videos.
 - **Hide when just watching**: Click **`▾ Hide`** in the bar or click the **YT Foot Player** icon in your browser toolbar.

@@ -6,6 +6,11 @@
 import { createDefaultSettings } from './state.js';
 import { createDefaultSwitches, ACTIONS } from './presets.js';
 import { YOUTUBE_ID_RE } from './youtube.js';
+import {
+  clampBpm,
+  clampCountInBeats,
+  clampVolume,
+} from './count_in.js';
 
 export const STORAGE_KEY = 'yt_foot_player_v1';
 export const SCHEMA_VERSION = 1;
@@ -118,6 +123,24 @@ function sanitizeSettings(rawSettings) {
   if (Number.isFinite(Number(rawSettings.preRollSeconds)) && Number(rawSettings.preRollSeconds) >= 0 && Number(rawSettings.preRollSeconds) <= 10) {
     next.preRollSeconds = Number(rawSettings.preRollSeconds);
   }
+  if (typeof rawSettings.countInEnabled === 'boolean') {
+    next.countInEnabled = rawSettings.countInEnabled;
+  }
+  if (rawSettings.countInBeats !== undefined) {
+    next.countInBeats = clampCountInBeats(rawSettings.countInBeats, defaults.countInBeats);
+  }
+  if (rawSettings.countInBpm !== undefined) {
+    next.countInBpm = clampBpm(rawSettings.countInBpm, defaults.countInBpm);
+  }
+  if (typeof rawSettings.countInScaleSpeed === 'boolean') {
+    next.countInScaleSpeed = rawSettings.countInScaleSpeed;
+  }
+  if (typeof rawSettings.countInOnLoop === 'boolean') {
+    next.countInOnLoop = rawSettings.countInOnLoop;
+  }
+  if (rawSettings.countInVolume !== undefined) {
+    next.countInVolume = clampVolume(rawSettings.countInVolume, defaults.countInVolume);
+  }
   if (Array.isArray(rawSettings.speedCycle)) {
     const cleaned = rawSettings.speedCycle
       .map(Number)
@@ -177,7 +200,7 @@ function sanitizeLibrary(rawLibrary) {
           }))
       : [];
 
-    clean[videoId] = {
+    const sanitizedEntry = {
       id: videoId,
       title: typeof entry.title === 'string' && entry.title.trim() ? entry.title.trim().slice(0, 140) : videoId,
       lastSpeed: Number.isFinite(Number(entry.lastSpeed)) && Number(entry.lastSpeed) >= 0.25 && Number(entry.lastSpeed) <= 2.0
@@ -186,6 +209,12 @@ function sanitizeLibrary(rawLibrary) {
       updatedAt: Number.isFinite(Number(entry.updatedAt)) ? Number(entry.updatedAt) : Date.now(),
       bookmarks,
     };
+
+    if (entry.lastBpm !== undefined && Number.isFinite(Number(entry.lastBpm))) {
+      sanitizedEntry.lastBpm = clampBpm(entry.lastBpm);
+    }
+
+    clean[videoId] = sanitizedEntry;
   }
   return clean;
 }

@@ -87,6 +87,18 @@ export const ACTIONS = Object.freeze({
     shortLabel: 'FASTER',
     description: 'Step up to faster speed',
   },
+  TOGGLE_COUNT_IN: {
+    id: 'TOGGLE_COUNT_IN',
+    label: 'Toggle Count-In Click',
+    shortLabel: 'COUNT-IN',
+    description: 'Turn audible count-in click on or off',
+  },
+  TAP_TEMPO: {
+    id: 'TAP_TEMPO',
+    label: 'Tap Count-In Tempo',
+    shortLabel: 'TAP TEMPO',
+    description: 'Tap repeatedly to set the count-in BPM',
+  },
   NEXT_BOOKMARK: {
     id: 'NEXT_BOOKMARK',
     label: 'Next Saved Riff',
@@ -231,6 +243,8 @@ export function getSwitchDisplayAction(actionId, state) {
   const loopState = state?.loop?.state ?? 'IDLE';
   const speedPct = Math.round((state?.playback?.speed ?? 1) * 100);
   const restartToA = Boolean(state?.settings?.restartToLoopA && state?.loop?.a !== null);
+  const countInEnabled = Boolean(state?.settings?.countInEnabled);
+  const countInBpm = state?.settings?.countInBpm ?? 100;
 
   switch (actionId) {
     case 'REWIND':
@@ -247,6 +261,10 @@ export function getSwitchDisplayAction(actionId, state) {
       return 'CLEAR LOOP';
     case 'SPEED_CYCLE':
       return `${speedPct}% SPEED`;
+    case 'TOGGLE_COUNT_IN':
+      return countInEnabled ? 'COUNT-IN ON' : 'COUNT-IN OFF';
+    case 'TAP_TEMPO':
+      return `TAP (${countInBpm} BPM)`;
     default:
       return ACTIONS[actionId]?.shortLabel || actionId;
   }
